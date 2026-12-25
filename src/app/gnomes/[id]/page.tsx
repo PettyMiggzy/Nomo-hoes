@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { GNOMES, getGnome } from "@/data/gnomes";
 import { PRICING } from "@/lib/pricing";
 import GnomeChat from "@/components/GnomeChat";
@@ -35,6 +36,7 @@ export default async function GnomePage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection(); // prices come from the server's settings, not the build's
   const { id } = await params;
   const gnome = getGnome(id);
   if (!gnome) notFound();

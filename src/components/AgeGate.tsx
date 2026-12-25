@@ -1,26 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
-
-const STORAGE_KEY = "nomohoes-age-verified";
+import { usePathname } from "next/navigation";
+import { useAgeVerified } from "@/lib/ageGate";
 
 export default function AgeGate() {
-  const [verified, setVerified] = useState(true);
+  const { verified, confirm } = useAgeVerified();
+  const pathname = usePathname();
 
-  useEffect(() => {
-    const stored = sessionStorage.getItem(STORAGE_KEY);
-    // Syncing one-time from sessionStorage, which isn't readable during SSR.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setVerified(stored === "true");
-  }, []);
-
-  if (verified) return null;
-
-  const confirm = () => {
-    sessionStorage.setItem(STORAGE_KEY, "true");
-    setVerified(true);
-  };
+  // The Ho Ho Ho club has its own door (ClubDoor), which shares this answer.
+  if (verified || pathname === "/ho-ho-ho") return null;
 
   const leave = () => {
     window.location.href = "https://www.google.com";

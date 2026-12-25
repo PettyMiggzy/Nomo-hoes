@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { GNOMES } from "@/data/gnomes";
 import { PRICING, packPerks, fmt } from "@/lib/pricing";
 
@@ -67,7 +68,8 @@ const PACKAGES = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  await connection(); // prices come from the server's settings, not the build's
   return (
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">

@@ -9,7 +9,7 @@ $NOHOES is live on Robinhood Chain: `0xfa4934809128c5C0C40a6906Da006246Aad8Bebe`
 
 ## Stack
 
-- Next.js (App Router) on Vercel
+- Next.js (App Router), hosted anywhere that runs the `Dockerfile`
 - Neon Postgres for credits, usage, creator earnings and the payment ledger
 - Venice AI for gnome chat and image generation
 - viem for wallet auth and on-chain payment verification (USDG top-ups, creator payouts)
@@ -23,8 +23,16 @@ psql "$DATABASE_URL" -f db/schema.sql   # base tables; everything else is create
 npm run dev
 ```
 
+## Running on a server
+
+The `Dockerfile` builds and starts the site on port 3000. Put it behind an HTTPS proxy (sign-in cookies need HTTPS)
+that sets `X-Forwarded-For`, which the guest message limit counts by. Settings from `.env.example` are read when the
+container starts. Uploads (ads, premium media, creator posts and avatars) still go to Vercel Blob and need
+`BLOB_READ_WRITE_TOKEN`; everything else has no tie to Vercel.
+
 ## Key routes
 
+- `/ho-ho-ho` — the Ho Ho Ho Christmas club: six gnomes, same chat and limits; message packs and $HOHOHO are coming soon
 - `/gnomes` — the roster; `/gnomes/[id]` — chat with a gnome (free messages, then credits or VIP)
 - `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits or by burning $NOHOES
 - `/marketplace` — premium gnome photos/clips and creators' posts, filterable by category; unlocked with credits

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getGnome } from "@/data/gnomes";
+import { clubPersona } from "@/data/hohoho";
 import { getSession } from "@/lib/auth";
 import {
   canSendMessage,
@@ -18,19 +19,17 @@ const MAX_MESSAGE_LEN = 500;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// Vercel sets these from the connecting client and overwrites spoofed values.
+// The last x-forwarded-for entry is the one our own proxy added (nginx and
+// Caddy on a server, Vercel's edge there); anything before it, and x-real-ip,
+// can be made up by the visitor to dodge the guest limit.
 function clientIp(request: Request): string {
-  return (
-    request.headers.get("x-real-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
+  return request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
 }
 
 export async function POST(request: Request) {
   const session = await getSession();
 
-  let body: { gnomeId?: string; messages?: ChatMessage[] };
+  let body: { gnomeId?: string; messages?: ChatMessage[]; venue?: string };
   try {
     body = await request.json();
   } catch {
@@ -41,6 +40,9 @@ export async function POST(request: Request) {
   if (!gnome) {
     return NextResponse.json({ error: "Unknown gnome" }, { status: 400 });
   }
+
+  // The Ho Ho Ho page promises its hostesses never hide being an AI.
+  const persona = body.venue === "ho-ho-ho" ? clubPersona(gnome) : gnome.persona;
 
   const trimmed = (Array.isArray(body.messages) ? body.messages : [])
     .filter(
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "guest_limit" }, { status: 403 });
     }
     try {
-      const { reply, costUsd } = await veniceChat(gnome.persona, trimmed);
+      const { reply, costUsd } = await veniceChat(persona, trimmed);
       await logUsage(null, "chat", false, costUsd);
       return NextResponse.json({ reply, guestRemaining: remaining });
     } catch (e) {
@@ -89,7 +91,7 @@ export async function POST(request: Request) {
 
   let reply: string, costUsd: number;
   try {
-    ({ reply, costUsd } = await veniceChat(gnome.persona, trimmed));
+    ({ reply, costUsd } = await veniceChat(persona, trimmed));
   } catch (e) {
     console.error("Venice chat error", e);
     return NextResponse.json({ reply: `${gnome.name} got distracted. Try again in a sec.` });
