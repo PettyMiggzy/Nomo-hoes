@@ -15,7 +15,7 @@ const HO_CA = process.env.HOEZ_CONTRACT;
 const CHAT_HREF = "/gnomes/emily";
 
 const GOLD_BUTTON = "bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] font-bold text-black transition hover:brightness-110";
-const PANEL = "rounded-2xl border border-white/10 bg-neutral-950";
+const PANEL = "rounded-2xl border border-white/10 bg-[#111113] shadow-[0_18px_60px_rgba(0,0,0,.22)]";
 
 // Hair colour as it appears in each girl's art, for the Find Creators filter.
 const HAIR: Record<string, string> = {
@@ -216,10 +216,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   ] as const;
 
   return (
-    <div className="flex flex-1 flex-col bg-black text-white">
+    <div className="flex flex-1 flex-col bg-[#080808] text-white">
       {/* Top nav */}
-      <header className="border-b border-white/15">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/95 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6 xl:px-8">
           <Link href="/">
             <Wordmark className="text-2xl sm:text-3xl" />
           </Link>
@@ -261,7 +261,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <main className="flex flex-1 flex-col">
         {/* 1. Wide banner: desktop hero */}
         <section className="hidden border-b border-white/10 lg:block">
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-[1.5fr_1fr] items-stretch">
+          <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[1.45fr_1fr] items-stretch">
             <div className="relative min-h-[26rem]">
               <Trio
                 sizes="20vw"
@@ -370,7 +370,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </aside>
 
           <div className="flex min-w-0 flex-col gap-4">
-            <div className="relative flex min-h-[20rem] items-end justify-center overflow-hidden rounded-2xl border border-white/10">
+            <div className="relative flex min-h-[23rem] items-end justify-center overflow-hidden rounded-2xl border border-[#d8ab5f]/20 bg-neutral-900 shadow-[0_20px_70px_rgba(0,0,0,.4)] sm:min-h-[27rem]">
               <Trio
                 sizes="(min-width: 1024px) 22vw, 33vw"
                 ids={[
@@ -419,11 +419,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     </Link>
                   </p>
                 )}
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   {creators.map((g) => (
                     <article
                       key={g.id}
-                      className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/15"
+                      className="group relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/10 bg-neutral-900 shadow-lg transition hover:-translate-y-1 hover:border-[#d8ab5f]/70 hover:shadow-[0_18px_45px_rgba(216,171,95,.12)]"
                     >
                       <Image
                         src={`/gnomes/${g.id}.webp`}
