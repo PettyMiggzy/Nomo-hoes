@@ -117,8 +117,8 @@ export default function WalletConnect({
   const shown = knownSession ?? session;
   if (shown) {
     return (
-      <div className="flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1.5 text-xs font-bold text-pink-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-pink-400" />
+      <div className="flex items-center gap-2 rounded-full border border-[#d8ab5f]/35 bg-[#d8ab5f]/10 px-3 py-1.5 text-xs font-bold text-[#f7dfa6]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#d8ab5f]" />
         {shown.owner ? "Owner" : `${shown.wallet.slice(0, 6)}...${shown.wallet.slice(-4)}`}
       </div>
     );
@@ -137,7 +137,7 @@ export default function WalletConnect({
             key={chain}
             onClick={() => connect(chain)}
             disabled={status === "connecting"}
-            className={`rounded-full bg-pink-500 font-bold text-black transition hover:bg-pink-400 disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] font-bold text-[#100d08] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${
               compact ? "px-3 py-1.5 text-xs" : "px-6 py-3 text-sm"
             }`}
           >
