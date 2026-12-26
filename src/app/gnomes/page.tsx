@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function GnomesPage() {
   return (
-    <div className="flex flex-1 flex-col">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
+    <div className="flex flex-1 flex-col bg-[#080808] text-white">
+      <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
@@ -21,8 +21,8 @@ export default function GnomesPage() {
         </Link>
       </nav>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 pb-24 pt-4 text-center">
-        <span className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-8 text-center sm:px-6">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#d8ab5f]/30 bg-[#d8ab5f]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#f7dfa6]">
           The Roster
         </span>
         <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
