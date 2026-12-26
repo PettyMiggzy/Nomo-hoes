@@ -40,7 +40,7 @@ export default function MessagesPage() {
   // Deep link from a creator's page: /messages?creator=0x...
   useEffect(() => {
     if (!session || session.owner || !threads) return;
-    const creator = new URLSearchParams(window.location.search).get("creator")?.toLowerCase();
+    const creator = new URLSearchParams(window.location.search).get("creator");
     if (!creator || open) return;
     const t = threads.asFan.find((x) => x.creatorWallet === creator);
     // eslint-disable-next-line react-hooks/set-state-in-effect

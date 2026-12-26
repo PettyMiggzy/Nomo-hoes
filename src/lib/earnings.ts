@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { randomUUID } from "node:crypto";
 import { debitCredits, grantCredits } from "@/lib/credits";
 import { splitSale } from "@/lib/pricing";
+import { normalizeTx, normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -59,7 +60,7 @@ function ensureSchema(): Promise<void> {
   return schemaReady;
 }
 
-const addr = (wallet: string) => wallet.toLowerCase();
+const addr = normalizeWallet;
 
 // A unique stand-in for the tx-hash columns of purchases paid with credits.
 export const creditRef = () => `credits:${randomUUID()}`;
@@ -224,7 +225,7 @@ export async function recentPayouts(limit = 30): Promise<Payout[]> {
 export async function markPayoutPaid(id: number, txHash: string): Promise<boolean> {
   await ensureSchema();
   const rows = await db()`
-    UPDATE payouts SET status = 'paid', tx_hash = ${txHash.toLowerCase()}, resolved_at = now()
+    UPDATE payouts SET status = 'paid', tx_hash = ${normalizeTx(txHash)}, resolved_at = now()
     WHERE id = ${id} AND status = 'pending' RETURNING id`;
   return rows.length > 0;
 }

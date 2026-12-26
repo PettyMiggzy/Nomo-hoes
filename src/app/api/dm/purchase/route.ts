@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
+import { isWalletAddress, normalizeWallet } from "@/lib/address";
 import { getSession } from "@/lib/auth";
 import { getDmSettings, recordBundle } from "@/lib/dm";
 import { chargeCreatorSale, creditRef } from "@/lib/earnings";
@@ -17,9 +17,9 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { creator?: string; messages?: number };
   const creator = body.creator;
   const messages = Number(body.messages);
-  if (!creator || !isAddress(creator)) return NextResponse.json({ error: "Invalid creator" }, { status: 400 });
+  if (!creator || !isWalletAddress(creator)) return NextResponse.json({ error: "Invalid creator" }, { status: 400 });
   if (!PRICING.dmBundles.includes(messages)) return NextResponse.json({ error: "Invalid bundle" }, { status: 400 });
-  if (creator.toLowerCase() === session.wallet.toLowerCase()) {
+  if (normalizeWallet(creator) === normalizeWallet(session.wallet)) {
     return NextResponse.json({ error: "You can't message yourself" }, { status: 400 });
   }
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
   const total = Math.round(dm.priceNomo * messages * 1e6) / 1e6;
   const { creatorCut } = splitSale(total);
-  const result = await chargeCreatorSale(session.wallet, creator, total, `dm:${creator.toLowerCase()}`, () =>
+  const result = await chargeCreatorSale(session.wallet, creator, total, `dm:${normalizeWallet(creator)}`, () =>
     recordBundle(creator, session.wallet, messages, creatorCut, creditRef(), creditRef()),
   );
   if (result === "insufficient") return NextResponse.json({ error: "insufficient_credits", required: total }, { status: 402 });

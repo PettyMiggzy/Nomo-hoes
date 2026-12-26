@@ -33,7 +33,7 @@ container starts. Uploads (ads, premium media, creator posts and avatars) still 
 
 - `/ho-ho-ho` — the Ho Ho Ho Christmas club: six gnomes, same chat and limits; message packs and $HOHOHO are coming soon
 - `/gnomes` — the roster; `/gnomes/[id]` — chat with a gnome (free messages, then credits or VIP)
-- `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits or by burning $HO
+- `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits ($HO payment is arranged by hand)
 - `/marketplace` — premium gnome photos/clips and creators' posts, filterable by category; unlocked with credits
 - `/advertise` — spend credits on your own image/video ad in the gnome-chat sidebar; `/owner/ads` reviews submissions
 - `/creator` — sign up (18+, AI content only) to sell AI gnome scenes and paid DMs (`/messages`). Creator sales

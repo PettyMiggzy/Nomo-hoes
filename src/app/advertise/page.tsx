@@ -8,8 +8,6 @@ import { usd } from "@/lib/money";
 
 type Config = {
   owner: boolean;
-  treasury: `0x${string}` | null;
-  token: `0x${string}` | null;
   chainId: number;
   chainName: string;
   explorerUrl: string;

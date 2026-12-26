@@ -179,7 +179,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         `${PRICING.vipFreeMessages} free messages a day`,
         "Every premium photo & clip",
         "VIP badge",
-        `Or burn ${PRICING.vipPriceNohoes} $HO`,
+        `Or ${PRICING.vipPriceNohoes} $HO (manual)`,
       ],
       cta: "Get VIP",
       href: "/credits",
@@ -229,8 +229,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               { label: "Confess", href: "/ho-ho-ho" },
               { label: "Private Chat", href: CHAT_HREF },
               { label: "VIP", href: "/credits" },
+              { label: "$HO", href: "/token" },
             ].map((l) => (
-              <Link key={l.label} href={l.href} className="px-3 py-1 hover:text-[#f7dfa6] sm:px-7">
+              <Link key={l.label} href={l.href} className="px-2 py-1 hover:text-[#f7dfa6] sm:px-7">
                 {l.label}
               </Link>
             ))}
@@ -717,6 +718,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <Link href="/messages">Messages</Link>
             <Link href="/security">Security</Link>
             <Link href="/credits">Credits</Link>
+            <Link href="/token">$HO Token</Link>
             <a href={TELEGRAM} target="_blank" rel="noopener noreferrer">
               Telegram
             </a>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { chainOf, explorerAddress, explorerTx } from "@/lib/address";
 import { usd } from "@/lib/money";
 
 type Payout = {
@@ -16,7 +17,7 @@ type Payout = {
   resolvedAt: string | null;
 };
 type Pool = {
-  treasury: string | null;
+  treasuries: string[];
   usdgInPool: number | null;
   creatorsOwed: number;
   creatorEarnings: number;
@@ -24,8 +25,6 @@ type Pool = {
   paidOut: number;
   platformShare: number | null;
 };
-
-const EXPLORER = "https://robinhoodchain.blockscout.com";
 
 export default function OwnerPayoutsPage() {
   const [data, setData] = useState<{ pending: Payout[]; recent: Payout[]; pool: Pool } | null>(null);
@@ -99,22 +98,22 @@ export default function OwnerPayoutsPage() {
             <p className="col-span-2 text-xs text-neutral-500 sm:col-span-4">
               &quot;Owed to creators&quot; is their unpaid earnings ({usd(pool.creatorEarnings)}) plus pending cash-outs (
               {usd(pool.pendingPayouts)}). Only spend &quot;Yours to spend&quot; on buybacks — the rest belongs to creators.
-              {pool.treasury && (
-                <>
+              {pool.treasuries.map((treasury) => (
+                <span key={treasury}>
                   {" "}
                   Pool wallet:{" "}
-                  <a href={`${EXPLORER}/address/${pool.treasury}`} target="_blank" rel="noopener noreferrer" className="underline">
-                    {pool.treasury}
+                  <a href={explorerAddress(treasury)} target="_blank" rel="noopener noreferrer" className="underline">
+                    {treasury}
                   </a>
-                </>
-              )}
+                </span>
+              ))}
             </p>
           </section>
         )}
 
         <h2 className="mb-3 text-lg font-black">Pending cash-outs</h2>
         <p className="mb-4 text-sm text-neutral-400">
-          Send the exact USDG amount to the payout wallet from any wallet you like, then paste the transaction hash — it&apos;s
+          Send the exact USDG amount to the payout wallet, on that wallet&apos;s chain, then paste the transaction hash or signature — it&apos;s
           checked on chain before the payout is marked paid. The creator&apos;s credits were already taken off their balance
           when they requested it.
         </p>
@@ -124,7 +123,8 @@ export default function OwnerPayoutsPage() {
             <div key={p.id} className="rounded-2xl border border-white/10 bg-neutral-900/60 p-4 text-left text-sm">
               <p className="text-lg font-black text-white">{usd(p.amount)} USDG</p>
               <p className="text-neutral-400">
-                Send to <span className="font-mono text-xs text-white">{p.payoutWallet}</span>
+                Send on {chainOf(p.payoutWallet) === "sol" ? "Solana" : "Robinhood Chain"} to{" "}
+                <span className="font-mono text-xs text-white">{p.payoutWallet}</span>
               </p>
               <p className="text-xs text-neutral-500">
                 Creator{" "}
@@ -137,7 +137,7 @@ export default function OwnerPayoutsPage() {
                 <input
                   value={tx[p.id] ?? ""}
                   onChange={(e) => setTx((t) => ({ ...t, [p.id]: e.target.value }))}
-                  placeholder="0x… payout transaction hash"
+                  placeholder={chainOf(p.payoutWallet) === "sol" ? "Payout transaction signature" : "0x… payout transaction hash"}
                   className="min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-1.5 font-mono text-xs text-white focus:outline-none"
                 />
                 <button
@@ -170,7 +170,7 @@ export default function OwnerPayoutsPage() {
                     {usd(p.amount)} → <span className="font-mono">{p.payoutWallet.slice(0, 10)}…</span>
                   </span>
                   {p.status === "paid" && p.txHash ? (
-                    <a href={`${EXPLORER}/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">
+                    <a href={explorerTx(p.txHash)} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">
                       paid
                     </a>
                   ) : (

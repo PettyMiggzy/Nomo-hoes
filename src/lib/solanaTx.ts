@@ -1,0 +1,59 @@
+import { Buffer } from "buffer";
+import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { getPhantom } from "@/lib/phantom";
+
+const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+
+// Sends `amount` of `mint` from the signed-in Phantom wallet to the treasury
+// and returns the transaction signature. Works for classic and Token-2022 mints.
+export async function sendSolTransfer(wallet: string, mint: string, treasury: string, amount: number): Promise<string> {
+  const phantom = getPhantom();
+  if (!phantom) throw new Error("Phantom wallet not found.");
+  const { publicKey } = await phantom.connect();
+  if (publicKey.toString() !== wallet) {
+    throw new Error("Phantom is on a different account than the one you signed in with.");
+  }
+
+  const res = await fetch("/api/solana");
+  const info = await res.json();
+  if (!res.ok) throw new Error(info.error ?? "Solana is unavailable");
+
+  const owner = new PublicKey(wallet);
+  const mintKey = new PublicKey(mint);
+  const to = new PublicKey(treasury);
+  const program = new PublicKey(info.tokenProgram);
+  const tokenAccount = (holder: PublicKey) =>
+    PublicKey.findProgramAddressSync([holder.toBuffer(), program.toBuffer(), mintKey.toBuffer()], ATA_PROGRAM)[0];
+  const source = tokenAccount(owner);
+  const destination = tokenAccount(to);
+  const key = (pubkey: PublicKey, isSigner = false, isWritable = false) => ({ pubkey, isSigner, isWritable });
+
+  // TransferChecked: instruction 12, u64 amount, u8 decimals.
+  const data = Buffer.alloc(10);
+  data[0] = 12;
+  new DataView(data.buffer, data.byteOffset).setBigUint64(1, BigInt(Math.round(amount * 10 ** info.decimals)), true);
+  data[9] = info.decimals;
+
+  const tx = new Transaction({ feePayer: owner, recentBlockhash: info.blockhash }).add(
+    // Creates the treasury's token account if it doesn't exist yet; no-op otherwise.
+    new TransactionInstruction({
+      programId: ATA_PROGRAM,
+      keys: [
+        key(owner, true, true),
+        key(destination, false, true),
+        key(to),
+        key(mintKey),
+        key(SystemProgram.programId),
+        key(program),
+      ],
+      data: Buffer.from([1]),
+    }),
+    new TransactionInstruction({
+      programId: program,
+      keys: [key(source, false, true), key(mintKey), key(destination, false, true), key(owner, true)],
+      data,
+    }),
+  );
+
+  return (await phantom.signAndSendTransaction(tx)).signature;
+}

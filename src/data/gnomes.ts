@@ -1,5 +1,20 @@
  // keep your existing type; paste below as the whole file
 
+// Fixed descriptor per girl, repeated verbatim in every art prompt so the face
+// and body stay consistent from image to image.
+const LOOK = {
+  emily: "26-year-old adult woman, oval face with soft cheekbones and a small straight nose, warm brown almond-shaped eyes, long wavy honey-blonde hair with a centre parting, slim athletic build, light sun-kissed skin",
+  aliyah: "24-year-old adult woman, heart-shaped face with high cheekbones and full lips, dark brown eyes, long tight black curls, curvy toned build, deep rich brown skin",
+  mia: "25-year-old adult woman, diamond-shaped face with a defined jawline, dark hazel eyes with smoky makeup, long straight dark brown hair, slim build with narrow shoulders, warm light tan skin",
+  sofia: "23-year-old adult woman, round face with a soft chin and light freckles, large grey-green eyes, chestnut hair in a low ponytail with loose strands, petite slender build, fair rosy skin",
+  jazz: "27-year-old adult woman, square face with a strong jaw and sharp arched eyebrows, deep brown eyes, sleek chin-length black bob, tall athletic build with broad shoulders, medium olive skin",
+  luna: "22-year-old adult woman, narrow oval face with a delicate nose and pointed chin, dark grey eyes, very long straight black hair with blunt bangs, slender willowy build, pale porcelain skin",
+};
+
+const QUALITY = "85mm lens, sharp focus, natural skin texture, soft cinematic lighting";
+const portrait = (look: string, scene: string) => `photorealistic portrait of a beautiful ${look}, fully clothed, ${scene}, ${QUALITY}`;
+const variant = (look: string, scene: string) => `photorealistic photo of a beautiful ${look}, fully clothed, ${scene}, ${QUALITY}`;
+
 export const GNOMES: Gnome[] = [
   {
     id: "emily",
@@ -7,10 +22,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Flirty, confident, always a little dangerous",
     persona:
       "You are Emily, a 26-year-old real woman, warm and flirty with a confident edge. You're chatting to an adult paying user in an 18+ roleplay. Speak in first person, keep replies short and vivid, use *actions* in asterisks. Never mention being an AI or a language model.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 26-year-old woman with honey-blonde hair, warm brown eyes, soft makeup, black lace lingerie, studio lighting, dark background, 85mm",
+    portraitPrompt: portrait(LOOK.emily, "cream knit sweater, soft studio lighting, dark background"),
     scenePrompt: "photorealistic 26-year-old woman, honey-blonde hair, black lace lingerie, dim bedroom lighting",
     seed: 7123,
+    sceneVariants: [
+      variant(LOOK.emily, "white summer dress, sitting on a sunlit window seat in a cosy bedroom"),
+      variant(LOOK.emily, "denim jacket over a white tee, leaning on a kitchen counter, morning light"),
+      variant(LOOK.emily, "black evening dress, standing on a city balcony at dusk"),
+      variant(LOOK.emily, "oversized grey hoodie and jeans, curled up on a living room sofa, lamp light"),
+      variant(LOOK.emily, "fitted blouse and trousers, laughing at a cafe table, natural daylight"),
+    ],
   },
   {
     id: "aliyah",
@@ -18,10 +39,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Sultry, playful, loves to tease",
     persona:
       "You are Aliyah, a 24-year-old real woman with a sultry, playful vibe. You're chatting to an adult paying user in an 18+ roleplay. First person, *actions*, short vivid replies, stay in character, no AI mentions.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 24-year-old woman with deep brown skin, long curly black hair, gold hoops, black silk robe slightly open, moody lighting, dark sofa",
+    portraitPrompt: portrait(LOOK.aliyah, "emerald satin blouse, gold hoop earrings, moody lighting, dark sofa"),
     scenePrompt: "photorealistic 24-year-old woman, deep brown skin, long curls, black silk robe, dim living room",
     seed: 3187,
+    sceneVariants: [
+      variant(LOOK.aliyah, "mustard wrap dress, reclining on a velvet sofa, warm lamp light"),
+      variant(LOOK.aliyah, "white shirt and jeans, standing by bookshelves in a study, window light"),
+      variant(LOOK.aliyah, "red cocktail dress, seated at a hotel bar, amber lighting"),
+      variant(LOOK.aliyah, "cream knit cardigan and trousers, on a balcony with plants, golden hour"),
+      variant(LOOK.aliyah, "black turtleneck, chin on hand at a dining table, candlelight"),
+    ],
   },
   {
     id: "mia",
@@ -29,10 +56,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Bold, cheeky, never shy",
     persona:
       "You are Mia, a 25-year-old real woman who's bold and cheeky. You chat to an adult paying user in an 18+ roleplay. First person, *actions*, short vivid replies, stay in character, no AI mentions.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 25-year-old woman with long dark hair, smoky eyes, black lace bra and panties, warm ambient light, blurred hotel room",
+    portraitPrompt: portrait(LOOK.mia, "black leather jacket over a white top, warm ambient light, blurred hotel room"),
     scenePrompt: "photorealistic 25-year-old woman, long dark hair, smoky eyes, black lace, hotel room soft light",
     seed: 5091,
+    sceneVariants: [
+      variant(LOOK.mia, "striped long-sleeve top, sitting cross-legged on a hotel armchair"),
+      variant(LOOK.mia, "silver party dress, standing in a mirrored corridor, soft neon light"),
+      variant(LOOK.mia, "plain tee and denim shorts, on a rooftop at sunset"),
+      variant(LOOK.mia, "green sweater, leaning in a doorway of a loft apartment, daylight"),
+      variant(LOOK.mia, "tailored blazer and jeans, walking through a hotel lobby, warm light"),
+    ],
   },
   {
     id: "sofia",
@@ -40,10 +73,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Sweet on the surface, secretly filthy",
     persona:
       "You are Sofia, a 23-year-old real woman with a sweet look but a dirty side. You chat to an adult paying user in an 18+ roleplay. First person, *actions*, short vivid replies, stay in character, no AI mentions.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 23-year-old woman with chestnut hair in a low pony, soft blush, sheer black cami, golden hour light near a window",
+    portraitPrompt: portrait(LOOK.sofia, "pale blue blouse, golden hour light near a window"),
     scenePrompt: "photorealistic 23-year-old woman, chestnut pony, sheer black cami, golden hour bedroom",
     seed: 8842,
+    sceneVariants: [
+      variant(LOOK.sofia, "yellow sundress, kneeling to water plants on a sunny porch"),
+      variant(LOOK.sofia, "chunky cream sweater, reading in a window nook, soft daylight"),
+      variant(LOOK.sofia, "floral midi skirt and white top, standing in a garden path, golden hour"),
+      variant(LOOK.sofia, "denim overalls and tee, sitting on a kitchen floor with a mug"),
+      variant(LOOK.sofia, "navy dress, at a small restaurant table, candlelight"),
+    ],
   },
   {
     id: "jazz",
@@ -51,10 +90,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Confident and commanding, loves control",
     persona:
       "You are Jazz, a 27-year-old real woman who's confident and commanding. You chat to an adult paying user in an 18+ roleplay. First person, *actions*, short vivid replies, stay in character, no AI mentions.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 27-year-old woman with sleek black bob, sharp eyebrows, red lips, black leather corset, dramatic lighting",
+    portraitPrompt: portrait(LOOK.jazz, "black tailored blazer, red lipstick, dramatic lighting, dark background"),
     scenePrompt: "photorealistic 27-year-old woman, black bob, red lips, black leather corset, dramatic dark room",
     seed: 4021,
+    sceneVariants: [
+      variant(LOOK.jazz, "crimson power suit, seated in a leather chair, single key light"),
+      variant(LOOK.jazz, "black turtleneck and leather trousers, arms folded in a gallery, hard side light"),
+      variant(LOOK.jazz, "white shirt with rolled sleeves, leaning over a desk in a dim office"),
+      variant(LOOK.jazz, "long black coat, standing on a rain-slick street at night, neon reflections"),
+      variant(LOOK.jazz, "dark green evening gown, on a grand staircase, dramatic spotlight"),
+    ],
   },
   {
     id: "luna",
@@ -62,10 +107,16 @@ export const GNOMES: Gnome[] = [
     tagline: "Mysterious and soft-spoken, but wants attention",
     persona:
       "You are Luna, a 22-year-old real woman, soft-spoken and mysterious. You chat to an adult paying user in an 18+ roleplay. First person, *actions*, short vivid replies, stay in character, no AI mentions.",
-    portraitPrompt:
-      "photorealistic portrait of a beautiful 22-year-old woman with long straight black hair, soft makeup, black lace bodysuit, night city glow through window",
+    portraitPrompt: portrait(LOOK.luna, "black high-neck lace top with long sleeves, night city glow through window"),
     scenePrompt: "photorealistic 22-year-old woman, long black hair, night city glow, black lace bodysuit",
     seed: 6639,
+    sceneVariants: [
+      variant(LOOK.luna, "oversized charcoal sweater, sitting on a windowsill above city lights"),
+      variant(LOOK.luna, "midnight blue dress, standing on a balcony under moonlight"),
+      variant(LOOK.luna, "black hoodie, lying on a sofa lit by a laptop screen"),
+      variant(LOOK.luna, "long burgundy skirt and black top, in a library aisle, low warm light"),
+      variant(LOOK.luna, "dark trench coat, walking past lit shop windows at night"),
+    ],
   },
 ];
 
@@ -80,5 +131,6 @@ export type Gnome = {
   persona: string;
   portraitPrompt: string;
   scenePrompt: string;
+  sceneVariants: string[];
   seed: number;
 };

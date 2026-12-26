@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { createHash } from "node:crypto";
 import { PRICING } from "@/lib/pricing";
+import { normalizeTx, normalizeWallet } from "@/lib/address";
 
 export const GUEST_FREE_MESSAGES = PRICING.guestFreeMessages;
 const { messagesPerBatch: MESSAGES_PER_BATCH, creditsPerBatch: CREDITS_PER_BATCH } = PRICING;
@@ -11,7 +12,7 @@ function db() {
   return neon(url);
 }
 
-const addr = (wallet: string) => wallet.toLowerCase();
+const addr = normalizeWallet;
 
 // Free allowances are per wallet per day across every gnome, so usage is
 // tracked under one bucket rather than per gnome.
@@ -48,7 +49,7 @@ export async function grantCredits(
   const rows = await db()`
     WITH l AS (
       INSERT INTO credit_ledger (wallet, delta, reason, tx_hash)
-      VALUES (${addr(wallet)}, ${amount}, ${reason}, ${txHash?.toLowerCase() ?? null})
+      VALUES (${addr(wallet)}, ${amount}, ${reason}, ${txHash ? normalizeTx(txHash) : null})
       ON CONFLICT (tx_hash) DO NOTHING
       RETURNING wallet, delta
     )

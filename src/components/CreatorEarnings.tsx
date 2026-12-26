@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { explorerTx, normalizeWallet } from "@/lib/address";
 import { usd } from "@/lib/money";
 
 type Payout = { id: number; amount: number; payoutWallet: string; status: "pending" | "paid" | "rejected"; txHash: string | null; note: string | null; createdAt: string };
@@ -62,7 +63,7 @@ export default function CreatorEarnings() {
         </div>
       </div>
       <p className="text-xs text-neutral-400">
-        You keep 80% of every sale and DM bundle. Cash out 1:1 in USDG on Robinhood Chain (minimum {usd(data.minCashout)}) —
+        You keep 80% of every sale and DM bundle. Cash out 1:1 in USDG, on Solana or Robinhood Chain depending on your payout wallet (minimum {usd(data.minCashout)}) —
         the amount is set aside the moment you request it and sent to your payout wallet, usually within a day or two.
       </p>
 
@@ -75,7 +76,7 @@ export default function CreatorEarnings() {
             className="flex-1 rounded-lg bg-white/5 px-3 py-2 font-mono text-xs text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
           />
           <button
-            disabled={busy || wallet.toLowerCase() === data.payoutWallet.toLowerCase()}
+            disabled={busy || normalizeWallet(wallet) === normalizeWallet(data.payoutWallet)}
             onClick={() => post("/api/creator/earnings", { payoutWallet: wallet }, "Payout wallet saved.")}
             className="rounded-full border border-emerald-400/50 px-3 py-1 text-xs font-bold text-emerald-300 disabled:opacity-40"
           >
@@ -119,7 +120,7 @@ export default function CreatorEarnings() {
                 }
               >
                 {p.status === "paid" && p.txHash ? (
-                  <a href={`https://robinhoodchain.blockscout.com/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer" className="underline">
+                  <a href={explorerTx(p.txHash)} target="_blank" rel="noopener noreferrer" className="underline">
                     paid
                   </a>
                 ) : p.status === "rejected" ? (

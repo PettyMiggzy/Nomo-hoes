@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getPost, hasPurchased } from "@/lib/marketplace";
 import { vipUntil } from "@/lib/credits";
+import { normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 
@@ -19,7 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const post = await getPost(postId);
   if (!post) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const isCreator = post.creatorWallet === session.wallet.toLowerCase();
+  const isCreator = post.creatorWallet === normalizeWallet(session.wallet);
   const authorized =
     session.owner || isCreator || (await hasPurchased(postId, session.wallet)) || Boolean(await vipUntil(session.wallet));
   if (!authorized) return NextResponse.json({ error: "Buy this post to view it" }, { status: 403 });

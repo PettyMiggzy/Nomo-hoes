@@ -9,6 +9,7 @@ import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { makeTeaser } from "@/lib/teaser";
 import { isCategory } from "@/lib/categories";
+import { normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
     const image = await veniceGenerateImage(prompt, gnome.seed + Math.floor(Math.random() * 100000));
     await logUsage(session.wallet, "image", true, IMAGE_COST_USD);
 
-    const blob = await put(`creator-posts/${session.wallet.toLowerCase()}-${Date.now()}.webp`, image, {
+    const blob = await put(`creator-posts/${normalizeWallet(session.wallet)}-${Date.now()}.webp`, image, {
       access: "public",
       addRandomSuffix: true,
       contentType: "image/webp",

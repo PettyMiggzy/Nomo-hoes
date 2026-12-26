@@ -8,6 +8,7 @@ import { categoryLabel } from "@/lib/categories";
 import { buyDmBundle, NeedCredits } from "@/lib/unlockClient";
 import { usd } from "@/lib/money";
 import ReportButton from "@/components/ReportButton";
+import { normalizeWallet } from "@/lib/address";
 
 type Profile = {
   creator: { wallet: `0x${string}`; displayName: string; bio: string | null; avatarUrl: string | null };
@@ -65,7 +66,7 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
   if (profile === null) return <p className="p-10 text-center text-neutral-500">Creator not found.</p>;
 
   const { creator, dm, posts } = profile;
-  const isSelf = session?.wallet.toLowerCase() === creator.wallet.toLowerCase();
+  const isSelf = !!session && normalizeWallet(session.wallet) === normalizeWallet(creator.wallet);
 
   return (
     <div className="flex flex-1 flex-col">
