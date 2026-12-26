@@ -131,8 +131,8 @@ export default function CreditsPage() {
   const vipActive = config?.vipUntil ? new Date(config.vipUntil) : null;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
+    <div className="flex flex-1 flex-col bg-[#080808] text-white">
+      <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
@@ -142,16 +142,16 @@ export default function CreditsPage() {
         </Link>
       </nav>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center gap-6 px-6 pb-24 pt-4 text-center">
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center gap-6 px-4 pb-24 pt-8 text-center sm:px-6">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#d8ab5f]/40 bg-[#d8ab5f]/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#f7dfa6]">
             Credits &amp; VIP
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Buy Credits</h1>
         </div>
 
         {!session ? (
-          <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-6">
+          <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] p-6 shadow-[0_18px_60px_rgba(0,0,0,.22)]">
             <p className="text-sm text-neutral-400">Connect your wallet to get VIP or buy credits.</p>
             <WalletConnect
               onConnected={(s) => {
@@ -161,13 +161,13 @@ export default function CreditsPage() {
             />
           </div>
         ) : session.owner ? (
-          <p className="text-sm text-pink-400">Owner access — you have unlimited use.</p>
+          <p className="text-sm text-[#f7dfa6]">Owner access — you have unlimited use.</p>
         ) : !config || !p ? (
           <p className="text-sm text-neutral-400">Loading...</p>
         ) : (
           <>
             {config.chain === "sol" ? (
-              <p className="w-full rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-left text-xs text-neutral-400">
+              <p className="w-full rounded-xl border border-white/10 bg-[#111113] px-4 py-3 text-left text-xs text-neutral-400">
                 You&apos;re signed in with Solana: pay with USDG (Global Dollar) on Solana from the same Phantom wallet.
                 You also need a little SOL for the network fee.
               </p>
@@ -206,11 +206,11 @@ export default function CreditsPage() {
               </>
             )}
 
-            <section className="flex w-full flex-col gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/5 p-5 text-left">
+            <section className="flex w-full flex-col gap-3 rounded-2xl border border-[#d8ab5f]/50 bg-[#d8ab5f]/[0.06] p-5 text-left shadow-[0_18px_60px_rgba(0,0,0,.22)] text-left">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-widest text-amber-400">VIP Pass</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-[#f7dfa6]">VIP Pass</p>
                 {vipActive && (
-                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  <span className="rounded-full bg-[#d8ab5f]/20 px-2 py-0.5 text-[10px] font-bold text-[#f7dfa6]">
                     Active until {vipActive.toLocaleDateString()}
                   </span>
                 )}
@@ -222,7 +222,7 @@ export default function CreditsPage() {
               <button
                 disabled={pending}
                 onClick={buyVipWithCredits}
-                className="rounded-xl bg-amber-400 px-3 py-3 text-sm font-black text-black transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-xl bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-3 py-3 text-sm font-black text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {usd(p.vipPriceCredits)} in credits
               </button>
@@ -235,7 +235,7 @@ export default function CreditsPage() {
               </p>
             </section>
 
-            <section className="flex w-full flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-5">
+            <section className="flex w-full flex-col gap-3 rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] p-5 shadow-[0_18px_60px_rgba(0,0,0,.22)]">
               <p className="text-left text-xs font-bold uppercase tracking-widest text-pink-400">Buy Credits with USDG</p>
               <p className="text-left text-xs text-neutral-500">1 credit = $1 USDG. Credits work everywhere on the site.</p>
               {config.creditsAvailable !== null && (
@@ -249,7 +249,7 @@ export default function CreditsPage() {
                     key={pack.name}
                     onClick={() => setAmount(pack.usd)}
                     className={`rounded-xl border p-3 text-left transition ${
-                      amount === pack.usd ? "border-pink-500 bg-pink-500/10" : "border-white/10 hover:bg-white/5"
+                      amount === pack.usd ? "border-[#d8ab5f] bg-[#d8ab5f]/10" : "border-white/10 hover:bg-white/5"
                     }`}
                   >
                     <p className="text-xs font-bold text-pink-400">{pack.name}</p>
@@ -266,13 +266,13 @@ export default function CreditsPage() {
                   step={1}
                   value={amount}
                   onChange={(e) => setAmount(Math.max(1, Math.round(Number(e.target.value) * 100) / 100))}
-                  className="rounded-lg bg-white/5 px-4 py-2 text-base font-bold text-white focus:outline-none focus:ring-1 focus:ring-pink-500"
+                  className="rounded-lg bg-white/5 px-4 py-2 text-base font-bold text-white focus:outline-none focus:ring-1 focus:ring-[#d8ab5f]"
                 />
               </label>
               <button
                 disabled={pending || !config.treasury || !config.token}
                 onClick={() => payAndRedeem(amount)}
-                className="w-full rounded-full bg-pink-500 px-6 py-3 text-sm font-bold text-black transition hover:bg-pink-400 disabled:cursor-not-allowed disabled:opacity-40"
+                className="w-full rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-6 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {pending ? "Processing..." : `Pay ${fmt(amount)} USDG`}
               </button>
