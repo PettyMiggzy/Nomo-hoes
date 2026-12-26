@@ -18,7 +18,7 @@ const bodoni = Bodoni_Moda({
 
 const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
 
-const DESCRIPTION = "Santa's asleep. The girls aren't. An after-hours Christmas club, 18+ only.";
+const DESCRIPTION = "After hours, the girls are in. A members' club for adults, 18+ only.";
 
 export const metadata: Metadata = {
   title: "Ho Ho Ho",
@@ -51,13 +51,13 @@ export default async function HoHoHoPage() {
       <main>
         <section className={styles.hero}>
           <div className={styles.trio}>
-            <ClubVideo id="crystalwhip" label="Crystalwhip in a Santa hat and armour" />
-            <ClubVideo id="velvetmoth" label="Velvetmoth in a Santa hat, glasses and black velvet" />
-            <ClubVideo id="shadowveil" label="Shadowveil in a Santa hat and black leather" />
+            <ClubVideo id="crystalwhip" label="Crystalwhip in armour" />
+            <ClubVideo id="velvetmoth" label="Velvetmoth in glasses and black velvet" />
+            <ClubVideo id="shadowveil" label="Shadowveil in black leather" />
           </div>
           <div className={styles.front}>
             <h1>Ho Ho Ho</h1>
-            <p className={styles.lead}>Santa&apos;s asleep. The girls aren&apos;t.</p>
+            <p className={styles.lead}>Before hours is for sleeping. The girls are in.</p>
             <div className={styles.go}>
               <a className={styles.btn} href="#chat">
                 Get a private room
