@@ -85,11 +85,11 @@ export default function DmChat({
   const outOfMessages = !asCreator && left === 0;
 
   return (
-    <div className="flex h-[70vh] min-h-96 flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/60">
+    <div className="flex h-[70vh] min-h-96 flex-col overflow-hidden rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] shadow-[0_18px_60px_rgba(0,0,0,.22)]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <p className="font-bold text-white">{peerName}</p>
         {!asCreator && left !== null && (
-          <span className="rounded-full bg-pink-500/15 px-3 py-1 text-xs font-bold text-pink-300">
+          <span className="rounded-full border border-[#d8ab5f]/30 bg-[#d8ab5f]/10 px-3 py-1 text-xs font-bold text-[#f7dfa6]">
             {left} message{left === 1 ? "" : "s"} left
           </span>
         )}
@@ -106,7 +106,7 @@ export default function DmChat({
             <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <p
                 className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-sm ${
-                  mine ? "bg-pink-500 text-black" : "bg-white/10 text-white"
+                  mine ? "bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] text-black" : "bg-white/10 text-white"
                 }`}
               >
                 {m.body}
@@ -120,7 +120,7 @@ export default function DmChat({
         <div className="border-t border-white/10 p-4 text-center">
           <Link
             href={`/creators/${creator}`}
-            className="inline-block rounded-full bg-pink-500 px-5 py-2 text-sm font-black text-black hover:bg-pink-400"
+            className="inline-block rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-5 py-2 text-sm font-black text-black hover:brightness-110"
           >
             Buy more messages
           </Link>
@@ -138,7 +138,7 @@ export default function DmChat({
             onChange={(e) => setDraft(e.target.value)}
             maxLength={1000}
             placeholder={asCreator ? "Reply..." : "Message (uses 1 credit)..."}
-            className="flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-pink-400"
+            className="flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#d8ab5f]"
           />
           <button
             disabled={sending || !draft.trim()}
