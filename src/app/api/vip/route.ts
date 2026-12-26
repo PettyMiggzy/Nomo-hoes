@@ -10,7 +10,7 @@ import { chargeHouseSale, creditRef } from "@/lib/earnings";
 export const runtime = "nodejs";
 
 // Body: { method: "credits" } -- spends VIP_PRICE_CREDITS credits, or
-//       { method: "burn", txHash } -- the tx burned >= VIP_PRICE_NOHOES NOHOES.
+//       { method: "burn", txHash } -- the tx burned >= VIP_PRICE_NOHOES $HO.
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing or invalid txHash" }, { status: 400 });
   }
   const cfg = paymentConfig();
-  if (!cfg.nohoesToken) return NextResponse.json({ error: "NOHOES VIP payments are not open yet" }, { status: 503 });
+  if (!cfg.nohoesToken) return NextResponse.json({ error: "$HO VIP payments are not open yet" }, { status: 503 });
 
   let amount: number;
   try {
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   }
   if (amount < PRICING.vipPriceNohoes) {
     return NextResponse.json(
-      { error: `VIP needs ${PRICING.vipPriceNohoes} NOHOES burned; that transaction burned ${amount}` },
+      { error: `VIP needs ${PRICING.vipPriceNohoes} $HO burned; that transaction burned ${amount}` },
       { status: 400 },
     );
   }

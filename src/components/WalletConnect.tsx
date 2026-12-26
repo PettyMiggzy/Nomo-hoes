@@ -65,7 +65,7 @@ export default function WalletConnect({
       if (!address) throw new Error("No account returned");
 
       const nonce = crypto.randomUUID();
-      const message = `Sign in to NOMO HOES\nNonce: ${nonce}`;
+      const message = `Sign in to HOEZ.online\nNonce: ${nonce}`;
       const signature = (await window.ethereum.request({
         method: "personal_sign",
         params: [message, address],
@@ -79,8 +79,8 @@ export default function WalletConnect({
       const data = await res.json();
       if (!res.ok) {
         throw new Error(
-          data.error === "Insufficient NOMO"
-            ? `You need at least ${data.required} NOMO (you have ${data.balance}).`
+          data.error === "Insufficient HO"
+            ? `You need at least ${data.required} $HO (you have ${data.balance}).`
             : (data.error ?? "Sign-in failed"),
         );
       }

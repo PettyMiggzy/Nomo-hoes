@@ -8,24 +8,24 @@ export const OWNER_WALLET = "owner";
 
 export const CHAIN_ID = Number(process.env.CHAIN_ID ?? 4663);
 
-const nomoChain = defineChain({
+const appChain = defineChain({
   id: CHAIN_ID,
-  name: "NOMO Chain",
+  name: "Robinhood Chain",
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
   rpcUrls: { default: { http: [process.env.ROBINHOOD_RPC ?? ""] } },
 });
 
 export function publicClient() {
   if (!process.env.ROBINHOOD_RPC) throw new Error("ROBINHOOD_RPC is not configured");
-  return createPublicClient({ chain: nomoChain, transport: http(process.env.ROBINHOOD_RPC) });
+  return createPublicClient({ chain: appChain, transport: http(process.env.ROBINHOOD_RPC) });
 }
 
-export async function nomoBalance(addr: `0x${string}`): Promise<number> {
-  const nomo = process.env.NOMO_CONTRACT as `0x${string}`;
+export async function tokenBalance(addr: `0x${string}`): Promise<number> {
+  const token = process.env.HOEZ_CONTRACT as `0x${string}`;
   const client = publicClient();
   const [raw, dec] = await Promise.all([
-    client.readContract({ address: nomo, abi: erc20Abi, functionName: "balanceOf", args: [addr] }),
-    client.readContract({ address: nomo, abi: erc20Abi, functionName: "decimals" }),
+    client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [addr] }),
+    client.readContract({ address: token, abi: erc20Abi, functionName: "decimals" }),
   ]);
   return Number(formatUnits(raw, dec));
 }
@@ -35,7 +35,7 @@ export async function verifyWalletSignature(
   signature: `0x${string}`,
   nonce: string,
 ): Promise<boolean> {
-  const message = `Sign in to NOMO HOES\nNonce: ${nonce}`;
+  const message = `Sign in to HOEZ.online\nNonce: ${nonce}`;
   return verifyMessage({ address, message, signature });
 }
 

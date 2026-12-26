@@ -8,9 +8,7 @@ import { PRICING } from "@/lib/pricing";
 import GnomeChat from "@/components/GnomeChat";
 import NsfwTeaser from "@/components/NsfwTeaser";
 import GnomeAd from "@/components/GnomeAd";
-import NomoAd from "@/components/NomoAd";
 import AdSlot from "@/components/AdSlot";
-import NomPadBanner from "@/components/NomPadBanner";
 import PremiumGallery from "@/components/PremiumGallery";
 
 export function generateStaticParams() {
@@ -152,10 +150,6 @@ export default async function GnomePage({
 
           <PremiumGallery gnomeId={gnome.id} gnomeName={gnome.name} />
 
-          <div className="mt-10 w-full">
-            <NomPadBanner />
-          </div>
-
           <footer className="mt-10 border-t border-white/10 py-6 text-center text-xs text-neutral-500">
             {gnome.name} is a fictional AI companion, not a real person. 18+ only.
           </footer>
@@ -167,7 +161,6 @@ export default async function GnomePage({
           {teaser(2)}
           <GnomeAd gnomes={ads} />
           <AdSlot />
-          <NomoAd />
         </aside>
       </div>
 

@@ -25,8 +25,7 @@ export function paymentConfig() {
   return {
     treasury: envAddress(process.env.TREASURY_ADDRESS),
     token: envAddress(process.env.USDG_CONTRACT) ?? USDG_MAINNET,
-    nomoToken: envAddress(process.env.NOMO_CONTRACT),
-    nohoesToken: envAddress(process.env.NOHOES_CONTRACT),
+    nohoesToken: envAddress(process.env.HOEZ_CONTRACT),
     burnAddress: BURN_ADDRESS,
   };
 }

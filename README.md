@@ -1,11 +1,10 @@
-# NOMO HOES
+# HOEZ.online
 
 18+ fictional AI gnome companions on Robinhood Chain. Everything on the site is paid for with credits, topped up in
-USDG (1 credit = 1 USDG = $1). Part of the NOMO ecosystem (nomosupply.com).
+USDG (1 credit = 1 USDG = $1).
 
-## Live token
-
-$NOHOES is live on Robinhood Chain: `0xfa4934809128c5C0C40a6906Da006246Aad8Bebe` (69 supply, symbol NOHOES).
+## Token
+HOEZ, ticker $HO. Set `HOEZ_CONTRACT` once it launches. Telegram: t.me/solhoez.
 
 ## Stack
 
@@ -34,7 +33,7 @@ container starts. Uploads (ads, premium media, creator posts and avatars) still 
 
 - `/ho-ho-ho` — the Ho Ho Ho Christmas club: six gnomes, same chat and limits; message packs and $HOHOHO are coming soon
 - `/gnomes` — the roster; `/gnomes/[id]` — chat with a gnome (free messages, then credits or VIP)
-- `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits or by burning $NOHOES
+- `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits or by burning $HO
 - `/marketplace` — premium gnome photos/clips and creators' posts, filterable by category; unlocked with credits
 - `/advertise` — spend credits on your own image/video ad in the gnome-chat sidebar; `/owner/ads` reviews submissions
 - `/creator` — sign up (18+, AI content only) to sell AI gnome scenes and paid DMs (`/messages`). Creator sales

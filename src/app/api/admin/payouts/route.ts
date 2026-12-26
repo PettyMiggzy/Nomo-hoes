@@ -40,7 +40,7 @@ export async function GET() {
       creatorEarnings: owed.earnings,
       pendingPayouts: owed.pendingPayouts,
       paidOut: owed.paidOut,
-      // What's safely yours to spend (e.g. on NOMO buybacks).
+      // What's safely yours to spend (e.g. on HO buybacks).
       platformShare: pool === null ? null : Math.max(0, Math.round((pool - owedTotal) * 100) / 100),
     },
   });

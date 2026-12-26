@@ -103,7 +103,7 @@ export default function SecurityPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes
@@ -117,7 +117,7 @@ export default function SecurityPage() {
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Verify Before You Trust</h1>
           <p className="mx-auto mt-3 max-w-md text-balance text-sm text-neutral-400">
-            Live scans from GoPlus Security, the same scanner nomosupply.com links for its own tokens. Checked
+            Live scans from GoPlus Security. Checked
             fresh on every visit, not a cached badge.
           </p>
         </div>

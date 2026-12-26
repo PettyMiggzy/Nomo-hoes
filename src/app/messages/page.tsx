@@ -60,7 +60,7 @@ export default function MessagesPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-6 sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
           Marketplace

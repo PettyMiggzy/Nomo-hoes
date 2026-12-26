@@ -99,7 +99,7 @@ export default function AdvertisePage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes

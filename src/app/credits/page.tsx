@@ -129,7 +129,7 @@ export default function CreditsPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes
@@ -221,11 +221,11 @@ export default function CreditsPage() {
                   }
                   className="rounded-xl border border-amber-400/60 px-3 py-3 text-sm font-black text-amber-300 transition hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Burn {fmt(p.vipPriceNohoes)} $NOHOES
+                  Burn {fmt(p.vipPriceNohoes)} $HO
                 </button>
               </div>
               {!config.nohoesToken && (
-                <p className="text-[11px] text-neutral-500">$NOHOES burn opens once the token launches.</p>
+                <p className="text-[11px] text-neutral-500">$HO burn opens once the token launches.</p>
               )}
             </section>
 
@@ -288,7 +288,7 @@ export default function CreditsPage() {
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 text-center text-xs text-neutral-500">
           <p>
             18+ only. Credits you buy are for spending on the site: they&apos;re non-refundable and can&apos;t be cashed
-            out (only creators cash out what they earn). Burned $NOHOES is sent to the dead address and gone for good.
+            out (only creators cash out what they earn). Burned $HO is sent to the dead address and gone for good.
           </p>
         </div>
       </footer>
