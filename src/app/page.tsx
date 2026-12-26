@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { connection } from "next/server";
 import { GNOMES } from "@/data/gnomes";
 import { PRICING, packPerks, fmt } from "@/lib/pricing";
 
@@ -30,7 +29,7 @@ const PACKAGES = [
     price: "Free",
     detail: "No wallet needed",
     perks: [`${PRICING.guestFreeMessages} free messages a day`, `${PRICING.walletFreeMessages} a day when you connect a wallet`, "Peek at 18+ teasers"],
-    cta: { label: "Start Chatting", href: "/gnomes" },
+    cta: { label: "Chat Free Now", href: "/gnomes" },
     featured: false,
     vip: false,
   },
@@ -69,14 +68,13 @@ const PACKAGES = [
 ];
 
 export default async function Home() {
-  await connection(); // prices come from the server's settings, not the build's
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-black text-white">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <span className="text-lg font-black tracking-tight">NOMO HOES</span>
+        <span className="text-lg font-black tracking-tight text-yellow-400">HOEZ.online</span>
         <div className="hidden items-center gap-6 text-sm font-semibold text-neutral-400 sm:flex">
           <Link href="/gnomes" className="hover:text-white">
-            The Gnomes
+            The Girls
           </Link>
           <Link href="/marketplace" className="hover:text-white">
             Marketplace
@@ -101,15 +99,15 @@ export default async function Home() {
       <main className="flex-1">
         {/* Hero */}
         <section className="mx-auto flex w-full max-w-5xl flex-col items-center gap-10 px-6 pb-20 pt-10 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-pink-400" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-yellow-400">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-yellow-400" />
             18+ Fictional AI Companions
           </span>
 
-          <div className="relative h-56 w-56 overflow-hidden rounded-3xl border-2 border-white/10 shadow-[0_0_60px_-10px_rgba(236,72,153,0.5)] sm:h-72 sm:w-72">
+          <div className="relative h-56 w-56 overflow-hidden rounded-3xl border-2 border-yellow-400/30 shadow-[0_0_60px_-10px_rgba(250,204,21,0.3)] sm:h-72 sm:w-72">
             <Image
-              src="/gnomes/brambleflower.webp"
-              alt="NOMO HOES gnome companion"
+              src="/gnomes/emily.webp"
+              alt="HOEZ.online companion"
               fill
               priority
               sizes="(min-width: 640px) 18rem, 14rem"
@@ -118,9 +116,9 @@ export default async function Home() {
           </div>
 
           <div className="space-y-4">
-            <h1 className="text-4xl font-black tracking-tight sm:text-6xl">NOMO HOES</h1>
+            <h1 className="text-4xl font-black tracking-tight text-white sm:text-6xl">HOEZ.online</h1>
             <p className="mx-auto max-w-xl text-balance text-lg text-neutral-400">
-              24 gnome companions. 24 personalities. Start chatting free —
+              24 real-looking women. 24 personalities. Start chatting free —
               no wallet, no signup. Grab a VIP Pass for more, and see what
               they&apos;re hiding. 18+ only.
             </p>
@@ -129,7 +127,7 @@ export default async function Home() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/gnomes"
-              className="rounded-full bg-pink-500 px-6 py-3 text-sm font-bold text-black transition hover:bg-pink-400"
+              className="rounded-full bg-yellow-400 px-6 py-3 text-sm font-bold text-black transition hover:bg-yellow-300"
             >
               Chat Free Now
             </Link>
@@ -139,7 +137,7 @@ export default async function Home() {
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-white px-6 py-3 text-sm font-bold text-black transition hover:bg-neutral-200"
+                className="rounded-full border border-white/15 bg-white px-6 py-3 text-sm font-bold text-black transition hover:bg-neutral-200"
               >
                 {s.label}
               </a>
@@ -159,19 +157,21 @@ export default async function Home() {
                 key={p.name}
                 className={`flex flex-col rounded-2xl border p-5 text-left ${
                   p.featured
-                    ? "border-pink-500/60 bg-pink-500/10 shadow-[0_0_40px_-12px_rgba(236,72,153,0.6)]"
+                    ? "border-yellow-400/60 bg-yellow-400/10 shadow-[0_0_40px_-12px_rgba(250,204,21,0.6)]"
                     : p.vip
                       ? "border-amber-400/50 bg-amber-400/5"
                       : "border-white/10 bg-neutral-900/60"
                 }`}
               >
-                <p className={`text-xs font-bold uppercase tracking-widest ${p.vip ? "text-amber-400" : "text-pink-400"}`}>{p.name}</p>
+                <p className={`text-xs font-bold uppercase tracking-widest ${p.vip ? "text-amber-400" : "text-yellow-400"}`}>
+                  {p.name}
+                </p>
                 <p className="mt-2 text-2xl font-black text-white">{p.price}</p>
                 <p className="text-xs text-neutral-500">{p.detail}</p>
                 <ul className="mt-4 flex-1 space-y-2 text-sm text-neutral-300">
                   {p.perks.map((perk) => (
                     <li key={perk} className="flex gap-2">
-                      <span className="text-pink-400">✓</span>
+                      <span className="text-yellow-400">✓</span>
                       {perk}
                     </li>
                   ))}
@@ -180,7 +180,7 @@ export default async function Home() {
                   href={p.cta.href}
                   className={`mt-5 rounded-full px-4 py-2 text-center text-sm font-bold transition ${
                     p.featured
-                      ? "bg-pink-500 text-black hover:bg-pink-400"
+                      ? "bg-yellow-400 text-black hover:bg-yellow-300"
                       : "border border-white/15 text-white hover:bg-white/5"
                   }`}
                 >
@@ -195,9 +195,9 @@ export default async function Home() {
         <section className="mx-auto w-full max-w-5xl px-6 pb-20">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-sm font-bold uppercase tracking-widest text-neutral-400">
-              Featured Gnomes
+              Featured Creators
             </h2>
-            <Link href="/gnomes" className="text-sm font-bold text-pink-400 hover:text-pink-300">
+            <Link href="/gnomes" className="text-sm font-bold text-yellow-400 hover:text-yellow-300">
               See all 24 →
             </Link>
           </div>
@@ -266,11 +266,11 @@ export default async function Home() {
       <footer className="border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 text-center text-xs text-neutral-500">
           <p>
-            18+ only. Every gnome is a fictional AI character — no real
+            18+ only. Every creator is a fictional AI character — no real
             people. $NOMO has no intrinsic value or expectation of financial
             return; nothing on this site is financial advice.
           </p>
-          <p>© {new Date().getFullYear()} NOMO HOES. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} HOEZ.online. All rights reserved.</p>
         </div>
       </footer>
     </div>
