@@ -101,7 +101,6 @@ export default function GnomeChat({
         body: JSON.stringify({
           gnomeId: gnome.id,
           messages: next
-            .filter((m) => !m.image)
             .slice(-40)
             .map(({ role, content }) => ({ role, content })),
         }),
@@ -120,7 +119,7 @@ export default function GnomeChat({
         return;
       }
 
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply ?? "..." }]);
+      setMessages((cur) => [...cur, { role: "assistant", content: data.reply ?? "...", image: data.image ?? undefined }]);
       if (data.stats) setStats(data.stats);
       if (typeof data.guestRemaining === "number") setGuestRemaining(data.guestRemaining);
     } catch {
@@ -255,6 +254,12 @@ export default function GnomeChat({
           </div>
         )}
       </div>
+
+      {session && !session.owner && (
+        <p className="px-5 pb-2 text-[11px] text-neutral-500">
+          Asking {gnome.name} for a pic in chat costs {usd(picPrice)} in credits.
+        </p>
+      )}
 
       <form
         onSubmit={(e) => { e.preventDefault(); send(); }}

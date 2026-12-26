@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getGnome } from "@/data/gnomes";
+import { AI_HONESTY, getGnome } from "@/data/gnomes";
 import { getSession } from "@/lib/auth";
 import {
   canSendMessage,
@@ -8,9 +8,10 @@ import {
   consumeGuestMessage,
   refundGuestMessage,
   debitCredits,
+  grantCredits,
 } from "@/lib/credits";
-import { veniceChat, veniceGenerateImage } from "@/lib/venice";
-import { PRICING } from "@/lib/pricing";
+import { veniceChat, veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
+import { PRICING, fmt } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 
 export const runtime = "nodejs";
@@ -24,13 +25,15 @@ function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
 }
 
-function wantsPicture(userText: string, paid: boolean): boolean {
-  const t = userText.toLowerCase();
-  const asked =
-    /\b(pic|pics|picture|photo|selfie|image|show me|send me|let me see)\b/.test(t) ||
-    /\b(nude|naked|nudes|tits|body|undress|strip)\b/.test(t);
-  if (asked) return true;
-  return paid && Math.random() < 0.34;
+// Pictures cost credits, so only a message that plainly asks for one counts.
+function wantsPicture(userText: string): boolean {
+  const t = userText.toLowerCase().replace(/’/g, "'");
+  if (/\b(don't|dont|do not|no|not|stop|without|my|send you|show you)\b/.test(t)) return false;
+  const picture = "(pics?|pictures?|photos?|selfies?|nudes?)";
+  return (
+    new RegExp(`^\\W*${picture}\\b.{0,20}$`).test(t) ||
+    new RegExp(`\\b(send|show|share|take|snap|give|gimme|want|see|get)\\b.*\\b${picture}\\b`).test(t)
+  );
 }
 
 async function tryImage(gnomeId: string): Promise<string | null> {
@@ -38,8 +41,7 @@ async function tryImage(gnomeId: string): Promise<string | null> {
   if (!gnome) return null;
   try {
     const buf = await veniceGenerateImage(gnome.scenePrompt, Math.floor(Math.random() * 1e9));
-    if (!buf) return null;
-    return `data:image/jpeg;base64,${Buffer.from(buf).toString("base64")}`;
+    return `data:image/webp;base64,${Buffer.from(buf).toString("base64")}`;
   } catch (e) {
     console.error("Venice image error", e);
     return null;
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown gnome" }, { status: 400 });
   }
 
-  const persona = gnome.persona;
+  const persona = `${gnome.persona} ${AI_HONESTY}`;
 
   const trimmed = (Array.isArray(body.messages) ? body.messages : [])
     .filter(
@@ -86,7 +88,8 @@ export async function POST(request: Request) {
     try {
       const { reply, costUsd } = await veniceChat(persona, trimmed);
       await logUsage(null, "chat", false, costUsd);
-      const image = wantsPicture(lastUser, true) ? await tryImage(gnome.id) : null;
+      const image = wantsPicture(lastUser) ? await tryImage(gnome.id) : null;
+      if (image) await logUsage(null, "image", false, IMAGE_COST_USD);
       return NextResponse.json({ reply, image, guestRemaining: remaining });
     } catch (e) {
       console.error("Venice chat error", e);
@@ -125,10 +128,17 @@ export async function POST(request: Request) {
 
   await recordMessage(session.wallet, gnome.id);
 
+  // Charge first so parallel messages can't overspend; refund if no picture came out.
   let image: string | null = null;
-  if (wantsPicture(lastUser, !wasFree)) {
-    if (await debitCredits(session.wallet, PRICING.creditsPerImage, `image:${gnome.id}`)) {
-      image = await tryImage(gnome.id);
+  if (wantsPicture(lastUser)) {
+    const price = PRICING.creditsPerImage;
+    if (!(await debitCredits(session.wallet, price, `image:${gnome.id}`))) {
+      reply += `\n\n*Private pics cost ${fmt(price)} in credits. Top up to get one.*`;
+    } else if ((image = await tryImage(gnome.id))) {
+      await logUsage(session.wallet, "image", true, IMAGE_COST_USD);
+    } else {
+      await grantCredits(session.wallet, price, `refund:image:${gnome.id}`);
+      reply += "\n\n*Her camera jammed, so you weren't charged for a pic.*";
     }
   }
 

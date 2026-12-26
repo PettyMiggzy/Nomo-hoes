@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 // A silent looping clip that only plays while it's on screen, and stays on
-// its still picture for visitors who ask for reduced motion.
+// her portrait for visitors who ask for reduced motion or if she has no clip yet.
 export default function ClubVideo({ id, label }: { id: string; label?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -25,7 +25,7 @@ export default function ClubVideo({ id, label }: { id: string; label?: string })
     <video
       ref={ref}
       src={`/ho-ho-ho/${id}.mp4`}
-      poster={`/ho-ho-ho/${id}.jpg`}
+      poster={`/gnomes/${id}.webp`}
       muted
       loop
       playsInline

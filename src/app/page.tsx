@@ -507,7 +507,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-xl font-bold">
-              <Icon name="home" className="text-[#f7dfa6]" />
+              <Icon name="home" className="h-5 w-5 text-[#f7dfa6]" />
               Your Account
             </h2>
             <WalletConnect compact />

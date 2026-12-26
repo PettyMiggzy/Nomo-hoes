@@ -7,7 +7,7 @@ import { usd } from "@/lib/money";
 import ClubVideo from "./ClubVideo";
 import styles from "./club.module.css";
 
-type Message = { role: "user" | "assistant"; content: string };
+type Message = { role: "user" | "assistant"; content: string; image?: string };
 type Talks = Record<string, Message[]>;
 type Stats = { freeMessagesRemaining: number; creditsAvailable: number };
 type Gate = { kind: "guest" } | { kind: "credits"; detail: string };
@@ -27,7 +27,8 @@ function loadTalks(): Talks {
 
 function saveTalks(talks: Talks) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(talks));
+    // Pictures are too big to keep here, so only the words are remembered.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(talks, (key, value) => (key === "image" ? undefined : value)));
   } catch {
     // Storage is blocked or full: the chat still works, it just isn't remembered.
   }
@@ -38,10 +39,12 @@ function saveTalks(talks: Talks) {
 export default function ClubRooms({
   hostesses,
   guestFree,
+  picPrice,
   children,
 }: {
   hostesses: Hostess[];
   guestFree: number;
+  picPrice: number;
   children: ReactNode;
 }) {
   const [who, setWho] = useState(hostesses[0]);
@@ -104,7 +107,9 @@ export default function ClubRooms({
         body: JSON.stringify({
           gnomeId: id,
           venue: "ho-ho-ho",
-          messages: [{ role: "assistant", content: opener }, ...next].slice(-MAX_SAVED),
+          messages: [{ role: "assistant", content: opener }, ...next]
+            .slice(-MAX_SAVED)
+            .map(({ role, content }) => ({ role, content })),
         }),
       });
       const data = await res.json();
@@ -122,7 +127,7 @@ export default function ClubRooms({
       }
       if (!res.ok || !data.reply) throw new Error();
 
-      update(id, [...next, { role: "assistant", content: data.reply }]);
+      update(id, [...next, { role: "assistant", content: data.reply, image: data.image ?? undefined }]);
       if (typeof data.guestRemaining === "number") setStatus(`${data.guestRemaining} free left today`);
       const stats: Stats | undefined = data.stats;
       if (stats) {
@@ -171,6 +176,7 @@ export default function ClubRooms({
               Your room, your girl, nobody else reading. She flirts, she teases, she remembers what you told her
               last time. She&apos;s an AI, and she&apos;ll never pretend otherwise.
             </p>
+            <p className={styles.lead}>Ask her for a pic and it costs {usd(picPrice)} in credits.</p>
             <ul className={styles.packs}>
               <li>
                 <b>First {guestFree} a day</b>
@@ -206,6 +212,10 @@ export default function ClubRooms({
               {talk.map((m, i) => (
                 <p key={i} className={m.role === "user" ? styles.me : undefined}>
                   {m.content}
+                  {m.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.image} alt={`Private pic from ${who.name}`} />
+                  )}
                 </p>
               ))}
               {typing === who.id && <p className={styles.typing}>{who.name} is typing…</p>}
