@@ -1,41 +1,53 @@
-import { decodeEventLog, erc20Abi, formatUnits, isAddress, type Hash } from "viem";
+import { decodeEventLog, erc20Abi, formatUnits, type Hash } from "viem";
+import { chainOf, isTxId, type Chain } from "@/lib/address";
+import { PaymentError } from "@/lib/paymentError";
+import { verifySolTransfer } from "@/lib/solana";
 import { publicClient } from "@/lib/auth";
 
 const MIN_CONFIRMATIONS = BigInt(process.env.PAYMENT_MIN_CONFIRMATIONS ?? 2);
 
-export const BURN_ADDRESS = "0x000000000000000000000000000000000000dEaD";
-
-export class PaymentError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
-    super(message);
-  }
-}
-
-const envAddress = (v: string | undefined) => (v && isAddress(v) ? v : null);
+export { PaymentError };
 
 // USDG (Global Dollar, 6 decimals) on Robinhood Chain -- per Paxos and
 // Robinhood Chain docs, confirmed on chain. Top-ups are paid in it and
 // creator cash-outs are sent in it.
 export const USDG_MAINNET = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 
-export function paymentConfig() {
-  return {
-    treasury: envAddress(process.env.TREASURY_ADDRESS),
-    token: envAddress(process.env.USDG_CONTRACT) ?? USDG_MAINNET,
-    nomoToken: envAddress(process.env.NOMO_CONTRACT),
-    nohoesToken: envAddress(process.env.NOHOES_CONTRACT),
-    burnAddress: BURN_ADDRESS,
-  };
+const valid = (chain: Chain, v: string | undefined) => (v && chainOf(v) === chain ? v : null);
+
+// Each chain has its own treasury wallet and USDG contract. The Solana mint
+// comes from the environment only.
+export function paymentConfig(chain: Chain) {
+  return chain === "sol"
+    ? {
+        chain,
+        treasury: valid("sol", process.env.SOL_TREASURY_ADDRESS),
+        token: valid("sol", process.env.SOL_USDG_CONTRACT),
+      }
+    : {
+        chain,
+        treasury: valid("evm", process.env.EVM_TREASURY_ADDRESS),
+        token: valid("evm", process.env.USDG_CONTRACT) ?? USDG_MAINNET,
+      };
+}
+
+// Verifies a USDG transfer to `to` on whichever chain that address belongs to.
+export async function verifyPayment(txId: string, wallet: string | null, to: string): Promise<number> {
+  const chain = chainOf(to);
+  if (!chain) throw new PaymentError("Invalid destination wallet", 400);
+  const { token } = paymentConfig(chain);
+  if (!token) throw new PaymentError("Payments are not configured yet", 503);
+  if (!isTxId(chain, txId)) throw new PaymentError("Missing or invalid transaction id", 400);
+  return chain === "sol"
+    ? verifySolTransfer(txId, wallet, token, to)
+    : verifyTokenTransfer(txId as Hash, wallet, token, to);
 }
 
 // Confirms `txHash` is a successful, confirmed transfer of `token` from
 // `wallet` (or from anyone, when `wallet` is null -- e.g. a payout the owner
 // sent from whichever wallet) to `to`, and returns the total amount moved in
 // whole tokens.
-export async function verifyTokenTransfer(
+async function verifyTokenTransfer(
   txHash: Hash,
   wallet: string | null,
   token: string,

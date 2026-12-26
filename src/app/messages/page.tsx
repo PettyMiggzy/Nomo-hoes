@@ -40,7 +40,7 @@ export default function MessagesPage() {
   // Deep link from a creator's page: /messages?creator=0x...
   useEffect(() => {
     if (!session || session.owner || !threads) return;
-    const creator = new URLSearchParams(window.location.search).get("creator")?.toLowerCase();
+    const creator = new URLSearchParams(window.location.search).get("creator");
     if (!creator || open) return;
     const t = threads.asFan.find((x) => x.creatorWallet === creator);
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -60,8 +60,9 @@ export default function MessagesPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-6 sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
+        <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
           Marketplace
         </Link>

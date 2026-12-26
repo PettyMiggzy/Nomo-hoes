@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { PRICING } from "@/lib/pricing";
+import { normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -54,7 +55,7 @@ type AdRow = {
   expires_at: string;
 };
 
-const addr = (wallet: string) => wallet.toLowerCase();
+const addr = normalizeWallet;
 
 function mapRow(r: AdRow): AdSlot {
   return {

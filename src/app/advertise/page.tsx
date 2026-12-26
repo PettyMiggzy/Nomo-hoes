@@ -8,8 +8,6 @@ import { usd } from "@/lib/money";
 
 type Config = {
   owner: boolean;
-  treasury: `0x${string}` | null;
-  token: `0x${string}` | null;
   chainId: number;
   chainName: string;
   explorerUrl: string;
@@ -99,7 +97,7 @@ export default function AdvertisePage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes
@@ -111,7 +109,7 @@ export default function AdvertisePage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-emerald-400">
             Advertise
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Run Your Ad in the Burrow</h1>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Advertise on HOEZ</h1>
           <p className="mx-auto mt-3 max-w-sm text-balance text-sm text-neutral-400">
             Your image or short video, right next to every gnome chat, for {p?.adDays ?? 7} days.
           </p>

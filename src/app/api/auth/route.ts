@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import {
   verifyWalletSignature,
-  nomoBalance,
   signSession,
   getSession,
   SESSION_COOKIE,
   sessionCookieOptions,
 } from "@/lib/auth";
+import { normalizeWallet } from "@/lib/address";
+import { consumeNonce } from "@/lib/nonce";
 
 export const runtime = "nodejs";
 
@@ -23,33 +24,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const { address, signature, nonce } = body;
-  if (!address || !signature || !nonce) {
+  const { address, signature, nonce } = body ?? {};
+  if (typeof address !== "string" || typeof signature !== "string" || typeof nonce !== "string" || !address || !signature || !nonce) {
     return NextResponse.json({ error: "Missing address, signature, or nonce" }, { status: 400 });
   }
 
-  const addr = address as `0x${string}`;
-  const validSig = await verifyWalletSignature(addr, signature as `0x${string}`, nonce);
-  if (!validSig) {
+  if (!(await verifyWalletSignature(address, signature, nonce))) {
     return NextResponse.json({ error: "Bad signature" }, { status: 401 });
   }
-
-  // Optional holding gate; 0 (the default) lets any wallet sign in without an RPC call.
-  const minNomo = Number(process.env.MIN_NOMO ?? 0);
-  if (minNomo > 0) {
-    let balance: number;
-    try {
-      balance = await nomoBalance(addr);
-    } catch (e) {
-      console.error("nomoBalance error", e);
-      return NextResponse.json({ error: "Could not read NOMO balance" }, { status: 502 });
-    }
-    if (balance < minNomo) {
-      return NextResponse.json({ error: "Insufficient NOMO", balance, required: minNomo }, { status: 403 });
-    }
+  // Checked after the signature, so only the wallet's owner can use it up.
+  let fresh: boolean;
+  try {
+    fresh = await consumeNonce(address, nonce);
+  } catch (e) {
+    console.error("consumeNonce error", e);
+    return NextResponse.json({ error: "Sign-in is unavailable right now" }, { status: 503 });
+  }
+  if (!fresh) {
+    return NextResponse.json({ error: "Sign-in request expired or already used. Try again." }, { status: 401 });
   }
 
-  const res = NextResponse.json({ wallet: addr.toLowerCase() });
-  res.cookies.set(SESSION_COOKIE, signSession(addr), sessionCookieOptions);
+  const wallet = normalizeWallet(address);
+  const res = NextResponse.json({ wallet });
+  res.cookies.set(SESSION_COOKIE, signSession(wallet), sessionCookieOptions);
   return res;
 }

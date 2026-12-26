@@ -8,6 +8,7 @@ import { categoryLabel } from "@/lib/categories";
 import { buyDmBundle, NeedCredits } from "@/lib/unlockClient";
 import { usd } from "@/lib/money";
 import ReportButton from "@/components/ReportButton";
+import { normalizeWallet } from "@/lib/address";
 
 type Profile = {
   creator: { wallet: `0x${string}`; displayName: string; bio: string | null; avatarUrl: string | null };
@@ -65,13 +66,13 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
   if (profile === null) return <p className="p-10 text-center text-neutral-500">Creator not found.</p>;
 
   const { creator, dm, posts } = profile;
-  const isSelf = session?.wallet.toLowerCase() === creator.wallet.toLowerCase();
+  const isSelf = !!session && normalizeWallet(session.wallet) === normalizeWallet(creator.wallet);
 
   return (
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-6 sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <div className="flex gap-4">
           <Link href="/messages" className="text-sm font-semibold text-pink-400 hover:text-pink-300">

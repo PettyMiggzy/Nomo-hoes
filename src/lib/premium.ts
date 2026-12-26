@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -40,7 +41,7 @@ function ensureSchema(): Promise<void> {
   return schemaReady;
 }
 
-const addr = (wallet: string) => wallet.toLowerCase();
+const addr = normalizeWallet;
 
 export type PremiumKind = "photo" | "clip";
 

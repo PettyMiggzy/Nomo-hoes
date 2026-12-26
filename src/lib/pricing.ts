@@ -22,8 +22,8 @@ export const PRICING = {
   // Suggested top-ups; any USDG amount works.
   packs: [
     { name: "Taster", usd: num(process.env.PACK_TASTER_USD, 5) },
-    { name: "Gardener", usd: num(process.env.PACK_GARDENER_USD, 20) },
-    { name: "Hollow Lord", usd: num(process.env.PACK_LORD_USD, 50) },
+    { name: "Weekender", usd: num(process.env.PACK_GARDENER_USD, 20) },
+    { name: "High Roller", usd: num(process.env.PACK_LORD_USD, 50) },
   ],
   adPriceCredits: num(process.env.AD_PRICE_CREDITS, 25),
   adDays: num(process.env.AD_DAYS, 7),

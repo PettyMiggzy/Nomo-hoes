@@ -89,7 +89,7 @@ export default function MarketplacePage() {
           ...i,
           key: `o${i.id}`,
           source: "official",
-          creatorName: "NOMO HOES",
+          creatorName: "HOEZ.online",
           creatorAvatar: "/icon.png",
         }),
       ),
@@ -215,7 +215,7 @@ export default function MarketplacePage() {
         <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-neutral-500">From</p>
         {(["all", "official", "creator"] as const).map((s) => (
           <button key={s} className={pill(source === s)} onClick={() => setSource(s)}>
-            {s === "all" ? "Everyone" : s === "official" ? "NOMO HOES Official" : "Creators"}
+            {s === "all" ? "Everyone" : s === "official" ? "HOEZ.online Official" : "Creators"}
           </button>
         ))}
       </div>
@@ -241,7 +241,7 @@ export default function MarketplacePage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-6 sm:px-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <div className="flex items-center gap-4">
           <Link href="/creator" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">

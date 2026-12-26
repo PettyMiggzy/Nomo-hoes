@@ -10,10 +10,9 @@ type Config = {
   creditsAvailable: number | null;
   vipUntil: string | null;
   owner: boolean;
-  treasury: `0x${string}` | null;
-  token: `0x${string}` | null;
-  nohoesToken: `0x${string}` | null;
-  burnAddress: `0x${string}`;
+  chain: "evm" | "sol";
+  treasury: string | null;
+  token: string | null;
   chainId: number;
   chainName: string;
   explorerUrl: string;
@@ -47,36 +46,42 @@ export default function CreditsPage() {
     setAmount(c.pricing.packs[0]?.usd ?? 5);
   };
 
-  // Sends `amount` of `token` to `to` from the connected wallet, then polls
-  // `endpoint` with the tx hash until the server confirms it on chain.
-  const sendAndRedeem = async (
-    token: `0x${string}`,
-    to: `0x${string}`,
-    tokens: number,
-    endpoint: string,
-    extra: Record<string, string>,
-    onDone: (data: Record<string, unknown>) => string,
-  ) => {
-    const eth = window.ethereum;
-    if (!config || !session || !eth) return;
+  // Sends `tokens` USDG to the treasury on the signed-in wallet's chain, then
+  // polls /api/credits with the transaction id until the server confirms it.
+  const payAndRedeem = async (tokens: number) => {
+    if (!config?.token || !config.treasury || !session) return;
     setPending(true);
     setStatus(null);
     try {
-      await ensureChain(eth, config.chainId, config.chainName, config.explorerUrl);
-
-      setStatus("Confirm the transfer in your wallet...");
-      const txHash = await sendTokenTransfer(eth, session.wallet as `0x${string}`, token, to, tokens);
+      let txHash: string;
+      if (config.chain === "sol") {
+        setStatus("Confirm the transfer in Phantom...");
+        const { sendSolTransfer } = await import("@/lib/solanaTx");
+        txHash = await sendSolTransfer(session.wallet, config.token, config.treasury, tokens);
+      } else {
+        const eth = window.ethereum;
+        if (!eth) throw new Error("No Ethereum wallet found.");
+        await ensureChain(eth, config.chainId, config.chainName, config.explorerUrl);
+        setStatus("Confirm the transfer in your wallet...");
+        txHash = await sendTokenTransfer(
+          eth,
+          session.wallet as `0x${string}`,
+          config.token as `0x${string}`,
+          config.treasury as `0x${string}`,
+          tokens,
+        );
+      }
 
       setStatus("Waiting for the transfer to confirm on chain...");
       for (let attempt = 0; attempt < 40; attempt++) {
-        const res = await fetch(endpoint, {
+        const res = await fetch("/api/credits", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ txHash, ...extra }),
+          body: JSON.stringify({ txHash }),
         });
         const data = await res.json();
         if (res.ok) {
-          setStatus(onDone(data));
+          setStatus(`Added ${usd(Number(data.credited))} in credits. Balance: ${usd(Number(data.creditsAvailable))}.`);
           await loadConfig();
           return;
         }
@@ -129,8 +134,9 @@ export default function CreditsPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
+        <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes
         </Link>
@@ -141,7 +147,7 @@ export default function CreditsPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
             Credits &amp; VIP
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Keep the Burrow Open</h1>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Buy Credits</h1>
         </div>
 
         {!session ? (
@@ -160,35 +166,44 @@ export default function CreditsPage() {
           <p className="text-sm text-neutral-400">Loading...</p>
         ) : (
           <>
-            <details className="w-full rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-left text-sm">
-              <summary className="cursor-pointer font-bold text-white">How do I get USDG?</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-neutral-400">
-                <li>
-                  <span className="text-neutral-200">Robinhood app (US):</span> buy USD Global Dollar (USDG) — it&apos;s a
-                  regulated dollar stablecoin, not a stock token, so US customers can buy it (Robinhood lists NY and TX as
-                  unavailable).
-                </li>
-                <li>Send it to the wallet you connected here, choosing the Robinhood Chain network.</li>
-                <li>Come back and pay — 1 USDG = 1 credit.</li>
-              </ol>
-              <p className="mt-2 text-xs text-neutral-500">
-                Already have USDG or USDC on another chain? Bridge it to Robinhood Chain with{" "}
-                <a href="https://across.to" target="_blank" rel="noopener noreferrer" className="underline">
-                  Across
-                </a>
-                , or swap below.
+            {config.chain === "sol" ? (
+              <p className="w-full rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-left text-xs text-neutral-400">
+                You&apos;re signed in with Solana: pay with USDG (Global Dollar) on Solana from the same Phantom wallet.
+                You also need a little SOL for the network fee.
               </p>
-            </details>
+            ) : (
+              <>
+                <details className="w-full rounded-xl border border-white/10 bg-neutral-900/60 px-4 py-3 text-left text-sm">
+                  <summary className="cursor-pointer font-bold text-white">How do I get USDG?</summary>
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs text-neutral-400">
+                    <li>
+                      <span className="text-neutral-200">Robinhood app (US):</span> buy USD Global Dollar (USDG) — it&apos;s a
+                      regulated dollar stablecoin, not a stock token, so US customers can buy it (Robinhood lists NY and TX as
+                      unavailable).
+                    </li>
+                    <li>Send it to the wallet you connected here, choosing the Robinhood Chain network.</li>
+                    <li>Come back and pay — 1 USDG = 1 credit.</li>
+                  </ol>
+                  <p className="mt-2 text-xs text-neutral-500">
+                    Already have USDG or USDC on another chain? Bridge it to Robinhood Chain with{" "}
+                    <a href="https://across.to" target="_blank" rel="noopener noreferrer" className="underline">
+                      Across
+                    </a>
+                    , or swap below.
+                  </p>
+                </details>
 
-            {config.token && (
-              <a
-                href={`https://app.uniswap.org/swap?chain=robinhood&outputCurrency=${config.token}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20"
-              >
-                Need USDG? Swap for it on Uniswap →
-              </a>
+                {config.token && (
+                  <a
+                    href={`https://app.uniswap.org/swap?chain=robinhood&outputCurrency=${config.token}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/20"
+                  >
+                    Need USDG? Swap for it on Uniswap →
+                  </a>
+                )}
+              </>
             )}
 
             <section className="flex w-full flex-col gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/5 p-5 text-left">
@@ -204,29 +219,20 @@ export default function CreditsPage() {
                 {p.vipFreeMessages} free messages a day across every gnome, every premium photo &amp; clip and every marketplace post unlocked, plus a VIP badge, for {p.vipDays} days.
                 Buying again adds {p.vipDays} more days.
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  disabled={pending}
-                  onClick={buyVipWithCredits}
-                  className="rounded-xl bg-amber-400 px-3 py-3 text-sm font-black text-black transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {usd(p.vipPriceCredits)} in credits
-                </button>
-                <button
-                  disabled={pending || !config.nohoesToken}
-                  onClick={() =>
-                    sendAndRedeem(config.nohoesToken!, config.burnAddress, p.vipPriceNohoes, "/api/vip", { method: "burn" }, (d) =>
-                      `Burned. VIP active until ${new Date(String(d.vipUntil)).toLocaleDateString()}.`,
-                    )
-                  }
-                  className="rounded-xl border border-amber-400/60 px-3 py-3 text-sm font-black text-amber-300 transition hover:bg-amber-400/10 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Burn {fmt(p.vipPriceNohoes)} $NOHOES
-                </button>
-              </div>
-              {!config.nohoesToken && (
-                <p className="text-[11px] text-neutral-500">$NOHOES burn opens once the token launches.</p>
-              )}
+              <button
+                disabled={pending}
+                onClick={buyVipWithCredits}
+                className="rounded-xl bg-amber-400 px-3 py-3 text-sm font-black text-black transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {usd(p.vipPriceCredits)} in credits
+              </button>
+              <p className="text-xs text-neutral-400">
+                Or {fmt(p.vipPriceNohoes)} $HO — handled manually, message us on{" "}
+                <a href="https://t.me/solhoez" target="_blank" rel="noopener noreferrer" className="underline">
+                  Telegram
+                </a>
+                .
+              </p>
             </section>
 
             <section className="flex w-full flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-5">
@@ -265,11 +271,7 @@ export default function CreditsPage() {
               </label>
               <button
                 disabled={pending || !config.treasury || !config.token}
-                onClick={() =>
-                  sendAndRedeem(config.token!, config.treasury!, amount, "/api/credits", {}, (d) =>
-                    `Added ${usd(Number(d.credited))} in credits. Balance: ${usd(Number(d.creditsAvailable))}.`,
-                  )
-                }
+                onClick={() => payAndRedeem(amount)}
                 className="w-full rounded-full bg-pink-500 px-6 py-3 text-sm font-bold text-black transition hover:bg-pink-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {pending ? "Processing..." : `Pay ${fmt(amount)} USDG`}
@@ -288,7 +290,7 @@ export default function CreditsPage() {
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 text-center text-xs text-neutral-500">
           <p>
             18+ only. Credits you buy are for spending on the site: they&apos;re non-refundable and can&apos;t be cashed
-            out (only creators cash out what they earn). Burned $NOHOES is sent to the dead address and gone for good.
+            out (only creators cash out what they earn).
           </p>
         </div>
       </footer>

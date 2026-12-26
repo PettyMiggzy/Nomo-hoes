@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { getPost, recordPurchase, hasPurchased } from "@/lib/marketplace";
 import { chargeCreatorSale, creditRef } from "@/lib/earnings";
 import { splitSale } from "@/lib/pricing";
+import { normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
 
   const post = await getPost(postId);
   if (!post || post.status !== "approved") return NextResponse.json({ error: "Post not available" }, { status: 404 });
-  if (post.creatorWallet === session.wallet.toLowerCase()) {
+  if (post.creatorWallet === normalizeWallet(session.wallet)) {
     return NextResponse.json({ error: "You can't buy your own post" }, { status: 400 });
   }
   if (await hasPurchased(postId, session.wallet)) return NextResponse.json({ success: true, imageUrl: post.imageUrl });

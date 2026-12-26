@@ -21,9 +21,12 @@ export async function GET() {
   const results: { check: string; ok: boolean; detail?: string }[] = [];
   const add = (check: string, ok: boolean, detail?: string) => results.push({ check, ok, detail });
 
-  const cfg = paymentConfig();
-  add("treasury wallet configured", Boolean(cfg.treasury), cfg.treasury ?? "missing TREASURY_ADDRESS");
-  add("USDG token configured", Boolean(cfg.token), cfg.token ?? "missing");
+  for (const chain of ["evm", "sol"] as const) {
+    const cfg = paymentConfig(chain);
+    const name = chain.toUpperCase();
+    add(`${name} treasury wallet configured`, Boolean(cfg.treasury), cfg.treasury ?? `missing ${name}_TREASURY_ADDRESS`);
+    add(`${name} USDG token configured`, Boolean(cfg.token), cfg.token ?? `missing ${name === "SOL" ? "SOL_" : ""}USDG_CONTRACT`);
+  }
   add("platform cut is 20%", PRICING.platformCutBps === 2000, `${PRICING.platformCutBps / 100}%`);
   const s = splitSale(1);
   add("$1 sale splits $0.80 creator / $0.20 platform", s.creatorCut === 0.8 && s.platformCut === 0.2, JSON.stringify(s));

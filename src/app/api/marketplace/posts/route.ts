@@ -3,6 +3,7 @@ import { activeListings, myPurchasedPostIds } from "@/lib/marketplace";
 import { getGnome } from "@/data/gnomes";
 import { getSession } from "@/lib/auth";
 import { vipUntil } from "@/lib/credits";
+import { normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 
@@ -11,7 +12,7 @@ export const runtime = "nodejs";
 // /api/marketplace/posts/:id/image, to buyers, VIPs, the creator and the owner.
 export async function GET() {
   const [listings, session] = await Promise.all([activeListings(), getSession()]);
-  const wallet = session && !session.owner ? session.wallet.toLowerCase() : null;
+  const wallet = session && !session.owner ? normalizeWallet(session.wallet) : null;
   const [bought, vip] = wallet
     ? await Promise.all([myPurchasedPostIds(wallet), vipUntil(wallet)])
     : [[] as number[], null];

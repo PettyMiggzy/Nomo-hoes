@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 import { getSession } from "@/lib/auth";
 import { getCreator, setCreatorAvatar } from "@/lib/marketplace";
 import { makeAvatar } from "@/lib/teaser";
+import { normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Couldn't read that image" }, { status: 400 });
   }
-  const blob = await put(`creator-avatars/${session.wallet.toLowerCase()}.webp`, avatar, {
+  const blob = await put(`creator-avatars/${normalizeWallet(session.wallet)}.webp`, avatar, {
     access: "public",
     addRandomSuffix: true,
     contentType: "image/webp",

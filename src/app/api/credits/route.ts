@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { isHash } from "viem";
+import { chainOf, isTxId } from "@/lib/address";
 import { getSession, CHAIN_ID } from "@/lib/auth";
 import { creditBalance, grantCredits, vipUntil } from "@/lib/credits";
-import { paymentConfig, verifyTokenTransfer, PaymentError } from "@/lib/payments";
+import { paymentConfig, verifyPayment, PaymentError } from "@/lib/payments";
 import { PRICING } from "@/lib/pricing";
 import { claimTxs, releaseTxs } from "@/lib/txGuard";
 
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const cfg = paymentConfig();
+  const cfg = paymentConfig(chainOf(session.wallet) ?? "evm");
   const [balance, vip] = session.owner
     ? [null, null]
     : await Promise.all([creditBalance(session.wallet), vipUntil(session.wallet)]);
@@ -19,13 +19,12 @@ export async function GET() {
     creditsAvailable: balance,
     vipUntil: vip?.toISOString() ?? null,
     owner: session.owner,
+    chain: cfg.chain,
     treasury: cfg.treasury,
     token: cfg.token,
-    nohoesToken: cfg.nohoesToken,
-    burnAddress: cfg.burnAddress,
     chainId: CHAIN_ID,
-    chainName: "Robinhood Chain",
-    explorerUrl: "https://robinhoodchain.blockscout.com",
+    chainName: cfg.chain === "sol" ? "Solana" : "Robinhood Chain",
+    explorerUrl: cfg.chain === "sol" ? "https://solscan.io" : "https://robinhoodchain.blockscout.com",
     pricing: {
       packs: PRICING.packs,
       vipPriceCredits: PRICING.vipPriceCredits,
@@ -61,21 +60,22 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
-  if (!body.txHash || !isHash(body.txHash)) {
+  const chain = chainOf(session.wallet) ?? "evm";
+  if (!body.txHash || !isTxId(chain, body.txHash)) {
     return NextResponse.json({ error: "Missing or invalid txHash" }, { status: 400 });
   }
 
-  const { treasury, token } = paymentConfig();
+  const { treasury, token } = paymentConfig(chain);
   if (!treasury || !token) {
     return NextResponse.json({ error: "Payments are not configured yet" }, { status: 503 });
   }
 
   let amount: number;
   try {
-    amount = await verifyTokenTransfer(body.txHash, session.wallet, token, treasury);
+    amount = await verifyPayment(body.txHash, session.wallet, treasury);
   } catch (e) {
     if (e instanceof PaymentError) return NextResponse.json({ error: e.message }, { status: e.status });
-    console.error("verifyTokenTransfer error", e);
+    console.error("verifyPayment error", e);
     return NextResponse.json({ error: "Could not verify payment" }, { status: 502 });
   }
 

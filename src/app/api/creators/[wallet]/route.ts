@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
+import { isWalletAddress } from "@/lib/address";
 import { getCreator, activeListings } from "@/lib/marketplace";
 import { getDmSettings } from "@/lib/dm";
 import { getGnome } from "@/data/gnomes";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 // (teasers only -- same rules as /api/marketplace/posts).
 export async function GET(_request: Request, { params }: { params: Promise<{ wallet: string }> }) {
   const { wallet } = await params;
-  if (!isAddress(wallet)) return NextResponse.json({ error: "Invalid wallet" }, { status: 400 });
+  if (!isWalletAddress(wallet)) return NextResponse.json({ error: "Invalid wallet" }, { status: 400 });
 
   const creator = await getCreator(wallet);
   if (!creator) return NextResponse.json({ error: "Not found" }, { status: 404 });

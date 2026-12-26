@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { GNOMES } from "@/data/gnomes";
-import NomPadBanner from "@/components/NomPadBanner";
 
 export const metadata: Metadata = {
-  title: "Meet the Gnomes — NOMO HOES",
+  title: "Meet the Girls — HOEZ.online",
   description:
-    "24 fantasy gnome companions, each with their own personality. Chat and unlock art with credits. 18+ fictional AI characters.",
+    `${GNOMES.length} fictional AI companions, each with their own personality. Chat and unlock art with credits. 18+ fictional AI characters.`,
 };
 
 export default function GnomesPage() {
@@ -15,7 +14,7 @@ export default function GnomesPage() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+          HOEZ.online
         </Link>
         <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← Back
@@ -27,17 +26,13 @@ export default function GnomesPage() {
           The Roster
         </span>
         <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-5xl">
-          Meet the Gnomes
+          Meet the Girls
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-balance text-neutral-400">
-          24 fictional companions, 24 personalities. Chat free for a bit, then
+          {GNOMES.length} fictional companions, {GNOMES.length} personalities. Chat free for a bit, then
           keep it going with credits. 18+ only — fictional AI characters, not
           real people.
         </p>
-
-        <div className="mt-8">
-          <NomPadBanner />
-        </div>
 
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {GNOMES.map((g) => (
@@ -65,7 +60,7 @@ export default function GnomesPage() {
       <footer className="border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 text-center text-xs text-neutral-500">
           <p>
-            All gnomes are 100% AI-generated fictional characters — no real
+            All the girls are 100% AI-generated fictional characters — no real
             people. 18+ only.
           </p>
         </div>
