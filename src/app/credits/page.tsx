@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
-import { ensureChain, sendTokenTransfer } from "@/lib/walletTx";
+import { connectEthereumWallet, ensureChain, sendTokenTransfer } from "@/lib/walletTx";
 import { usd } from "@/lib/money";
 
 type Config = {
@@ -59,8 +59,10 @@ export default function CreditsPage() {
         const { sendSolTransfer } = await import("@/lib/solanaTx");
         txHash = await sendSolTransfer(session.wallet, config.token, config.treasury, tokens);
       } else {
-        const eth = window.ethereum;
-        if (!eth) throw new Error("No Ethereum wallet found.");
+        const { provider: eth, address } = await connectEthereumWallet(config.chainId);
+        if (address.toLowerCase() !== session.wallet.toLowerCase()) {
+          throw new Error("Your wallet account changed. Sign in again with the wallet you want to pay from.");
+        }
         await ensureChain(eth, config.chainId, config.chainName, config.explorerUrl);
         setStatus("Confirm the transfer in your wallet...");
         txHash = await sendTokenTransfer(

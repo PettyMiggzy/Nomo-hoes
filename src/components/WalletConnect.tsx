@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 import type { Chain } from "@/lib/address";
 import { getPhantom } from "@/lib/phantom";
-
-type EthProvider = {
-  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
-};
+import { connectEthereumWallet } from "@/lib/walletTx";
+import { CHAIN_ID } from "@/lib/chainConfig";
 
 declare global {
   interface Window {
-    ethereum?: EthProvider;
+    ethereum?: {
+      request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+    };
   }
 }
 
@@ -78,13 +78,8 @@ export default function WalletConnect({
   const connect = async (chain: Chain) => {
     setError(null);
     const phantom = chain === "sol" ? getPhantom() : null;
-    const eth = chain === "evm" ? window.ethereum : undefined;
-    if (!phantom && !eth) {
-      setError(
-        chain === "sol"
-          ? "No Solana wallet found. Install Phantom."
-          : "No Ethereum wallet found. Install MetaMask or another wallet extension.",
-      );
+    if (chain === "sol" && !phantom) {
+      setError("No Phantom wallet found. Open this page in Phantom or install the Phantom app.");
       setStatus("error");
       return;
     }
@@ -98,12 +93,11 @@ export default function WalletConnect({
           return btoa(String.fromCharCode(...signature));
         });
       } else {
-        const accounts = (await eth!.request({ method: "eth_requestAccounts" })) as string[];
-        const address = accounts[0];
-        if (!address) throw new Error("No account returned");
+        const { provider, address } = await connectEthereumWallet(CHAIN_ID);
         await signIn(
           address,
-          async (message) => (await eth!.request({ method: "personal_sign", params: [message, address] })) as string,
+          async (message) =>
+            (await provider.request({ method: "personal_sign", params: [message, address] })) as string,
         );
       }
     } catch (e) {
