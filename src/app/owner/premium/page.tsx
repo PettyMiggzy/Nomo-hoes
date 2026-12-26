@@ -59,11 +59,11 @@ export default function OwnerPremiumPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Premium Content</h1>
+          <h1 className="text-2xl font-black text-amber-50">Premium Content</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -72,7 +72,7 @@ export default function OwnerPremiumPage() {
         {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>}
         {revenue && (
           <p className="mb-6 text-sm text-neutral-400">
-            {revenue.sales} unlocks · <span className="font-bold text-emerald-400">${revenue.nomo.toFixed(2)}</span> earned
+            {revenue.sales} unlocks · <span className="font-bold text-amber-300">${revenue.nomo.toFixed(2)}</span> earned
           </p>
         )}
         {items && items.length === 0 && <p className="text-center text-neutral-500">No premium items yet.</p>}
@@ -81,7 +81,7 @@ export default function OwnerPremiumPage() {
           {items?.map((i) => (
             <div
               key={i.id}
-              className={`flex gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-3 ${i.active ? "" : "opacity-50"}`}
+              className={`flex gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-3 ${i.active ? "" : "opacity-50"}`}
             >
               <a href={i.mediaUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -118,7 +118,7 @@ export default function OwnerPremiumPage() {
                   <button
                     disabled={busy === i.id || !(Number(prices[i.id]) > 0)}
                     onClick={() => patch(i.id, { priceNomo: Number(prices[i.id]) })}
-                    className="rounded-full bg-emerald-400 px-3 py-1 font-bold text-black disabled:opacity-40"
+                    className="rounded-full bg-amber-300 px-3 py-1 font-bold text-black disabled:opacity-40"
                   >
                     Save
                   </button>
