@@ -134,7 +134,7 @@ export default function CreatorPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <nav className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-6">
+      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between border-b border-amber-200/10 px-6 py-5">
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
@@ -143,9 +143,9 @@ export default function CreatorPage() {
         </Link>
       </nav>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center gap-6 px-6 pb-24 pt-4 text-center">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center gap-6 px-6 pb-24 pt-4 text-center">
         <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-emerald-400">
+          <span className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-amber-300">
             Creator Studio
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Your Content, Your Business</h1>
@@ -158,17 +158,17 @@ export default function CreatorPage() {
         {!session ? (
           <WalletConnect onConnected={setSession} />
         ) : session.owner ? (
-          <p className="text-sm text-pink-400">Owner accounts can&apos;t sell content.</p>
+          <p className="text-sm text-amber-300">Owner accounts can&apos;t sell content.</p>
         ) : creator === undefined ? (
           <p className="text-sm text-neutral-400">Loading...</p>
         ) : creator === null ? (
-          <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-6 text-left">
+          <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-6 text-left">
             <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
               Display name
               <input
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
@@ -177,7 +177,7 @@ export default function CreatorPage() {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 rows={2}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               />
             </label>
             <label className="flex items-start gap-2 text-xs text-neutral-300">
@@ -196,7 +196,7 @@ export default function CreatorPage() {
             <button
               disabled={!displayName.trim() || !agree}
               onClick={signUp}
-              className="rounded-full bg-emerald-400 px-6 py-3 text-sm font-black text-black transition hover:bg-emerald-300 disabled:opacity-40"
+              className="rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black transition hover:bg-amber-200 disabled:opacity-40"
             >
               Become a Creator
             </button>
@@ -204,30 +204,30 @@ export default function CreatorPage() {
           </div>
         ) : (
           <>
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] px-4 py-3">
               {creator.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={creator.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
               ) : (
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-pink-500/30 text-lg font-black text-pink-200">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-amber-300/15 text-lg font-black text-amber-100">
                   {creator.displayName.slice(0, 1).toUpperCase()}
                 </span>
               )}
               <span className="text-left text-sm">
                 <span className="block font-bold text-white">{creator.displayName}</span>
-                <span className="text-xs text-emerald-400">{creator.avatarUrl ? "Change" : "Add"} profile pic</span>
+                <span className="text-xs text-amber-300">{creator.avatarUrl ? "Change" : "Add"} profile pic</span>
               </span>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => uploadAvatar(e.target.files?.[0])} />
             </label>
 
             {earnings && (
-              <div className="flex w-full max-w-sm justify-center gap-6 rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+              <div className="flex w-full max-w-sm justify-center gap-6 rounded-2xl border border-amber-300/10 bg-[#11100e] p-4">
                 <div>
-                  <p className="text-xl font-black text-emerald-400">{earnings.sales}</p>
+                  <p className="text-xl font-black text-amber-300">{earnings.sales}</p>
                   <p className="text-[11px] text-neutral-500">Sales</p>
                 </div>
                 <div>
-                  <p className="text-xl font-black text-emerald-400">{fmt(earnings.earnedNomo)}</p>
+                  <p className="text-xl font-black text-amber-300">{fmt(earnings.earnedNomo)}</p>
                   <p className="text-[11px] text-neutral-500">Earned from posts</p>
                 </div>
               </div>
@@ -245,12 +245,12 @@ export default function CreatorPage() {
               />
             )}
 
-            <section className="flex w-full flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/60 p-5 text-left">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-400">New post</p>
+            <section className="flex w-full flex-col gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-5 text-left">
+              <p className="text-xs font-bold uppercase tracking-widest text-amber-300">New post</p>
               <select
                 value={gnomeId}
                 onChange={(e) => setGnomeId(e.target.value)}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               >
                 {GNOMES.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -261,7 +261,7 @@ export default function CreatorPage() {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -273,14 +273,14 @@ export default function CreatorPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Title"
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               />
               <textarea
                 value={scene}
                 onChange={(e) => setScene(e.target.value)}
                 placeholder="Describe the scene..."
                 rows={3}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               />
               <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
                 Price ($)
@@ -290,13 +290,13 @@ export default function CreatorPage() {
                   step={0.01}
                   value={price}
                   onChange={(e) => setPrice(Math.max(pricing?.creatorMinPrice ?? 0, Number(e.target.value)))}
-                  className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-emerald-400"
+                  className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
                 />
               </label>
               <button
                 disabled={pending || !title.trim() || !scene.trim() || !pricing}
                 onClick={submitPost}
-                className="rounded-full bg-pink-500 px-6 py-3 text-sm font-black text-black transition hover:bg-pink-400 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {pending ? "Generating..." : `Generate & Submit (${pricing ? fmt(pricing.creditsPerImage) : "..."})`}
               </button>
@@ -306,7 +306,7 @@ export default function CreatorPage() {
             <section className="flex w-full flex-col gap-3">
               <p className="text-left text-xs font-bold uppercase tracking-widest text-neutral-400">Your posts</p>
               {posts.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-neutral-900/60 p-3 text-left">
+                <div key={p.id} className="flex items-center gap-3 rounded-xl border border-amber-300/10 bg-[#11100e] p-3 text-left">
                   {previews[p.id] ? (
                     // eslint-disable-next-line @next/next/no-img-element -- private blob URL, arbitrary content
                     <img src={previews[p.id]} alt={p.title} className="h-16 w-16 rounded-lg object-cover" />
@@ -325,7 +325,7 @@ export default function CreatorPage() {
                   <span
                     className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
                       p.status === "approved"
-                        ? "bg-emerald-400/20 text-emerald-300"
+                        ? "bg-amber-300/20 text-amber-200"
                         : p.status === "rejected"
                           ? "bg-red-500/20 text-red-300"
                           : "bg-amber-400/20 text-amber-300"
