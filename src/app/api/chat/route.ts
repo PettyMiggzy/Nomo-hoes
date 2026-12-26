@@ -8,8 +8,10 @@ import {
   usageStats,
   consumeGuestMessage,
   refundGuestMessage,
+  debitCredits,
 } from "@/lib/credits";
-import { veniceChat } from "@/lib/venice";
+import { veniceChat, veniceGenerateImage } from "@/lib/venice";
+import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 
 export const runtime = "nodejs";
@@ -19,11 +21,33 @@ const MAX_MESSAGE_LEN = 500;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// The last x-forwarded-for entry is the one our own proxy added (nginx and
-// Caddy on a server, Vercel's edge there); anything before it, and x-real-ip,
-// can be made up by the visitor to dodge the guest limit.
+// The last x-forwarded-for entry is the one our own proxy added.
 function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
+}
+
+// Does this turn want a picture? Explicit asks, or club turns once he has paid.
+function wantsPicture(userText: string, venue: string | undefined, paid: boolean): boolean {
+  const t = userText.toLowerCase();
+  const asked =
+    /\b(pic|pics|picture|photo|selfie|image|show me|send me|let me see)\b/.test(t) ||
+    /\b(nude|naked|nudes|tits|body|undress|strip)\b/.test(t);
+  if (asked) return true;
+  // In the club, a paid turn now and then gets a pic unprompted to keep him hooked.
+  return venue === "ho-ho-ho" && paid && Math.random() < 0.34;
+}
+
+async function tryImage(gnomeId: string): Promise<string | null> {
+  const gnome = getGnome(gnomeId);
+  if (!gnome) return null;
+  try {
+    const buf = await veniceGenerateImage(gnome.scenePrompt, Math.floor(Math.random() * 1e9));
+    if (!buf) return null;
+    return `data:image/jpeg;base64,${Buffer.from(buf).toString("base64")}`;
+  } catch (e) {
+    console.error("Venice image error", e);
+    return null;
+  }
 }
 
 export async function POST(request: Request) {
@@ -56,6 +80,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No message provided" }, { status: 400 });
   }
 
+  const lastUser = [...trimmed].reverse().find((m) => m.role === "user")?.content ?? "";
+
   if (!session) {
     const ip = clientIp(request);
     const remaining = await consumeGuestMessage(ip);
@@ -65,7 +91,9 @@ export async function POST(request: Request) {
     try {
       const { reply, costUsd } = await veniceChat(persona, trimmed);
       await logUsage(null, "chat", false, costUsd);
-      return NextResponse.json({ reply, guestRemaining: remaining });
+      // Guests get one teaser pic to bait sign-up; no wallet to charge.
+      const image = wantsPicture(lastUser, body.venue, true) ? await tryImage(gnome.id) : null;
+      return NextResponse.json({ reply, image, guestRemaining: remaining });
     } catch (e) {
       console.error("Venice chat error", e);
       await refundGuestMessage(ip);
@@ -102,5 +130,14 @@ export async function POST(request: Request) {
   if (session.owner) return NextResponse.json({ reply });
 
   await recordMessage(session.wallet, gnome.id);
-  return NextResponse.json({ reply, stats: await usageStats(session.wallet) });
+
+  // Paid, non-guest and turned on by this turn: sell a pic, charging an image credit.
+  let image: string | null = null;
+  if (wantsPicture(lastUser, body.venue, !wasFree)) {
+    if (await debitCredits(session.wallet, PRICING.creditsPerImage, `image:${gnome.id}`)) {
+      image = await tryImage(gnome.id);
+    }
+  }
+
+  return NextResponse.json({ reply, image, stats: await usageStats(session.wallet) });
 }
