@@ -152,7 +152,7 @@ export default function GnomeChat({
     m.role === "user" ? (
       <div
         key={i}
-        className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-yellow-400 px-4 py-2 text-left text-sm text-black"
+        className="max-w-[80%] self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-#d8ab5f px-4 py-2 text-left text-sm text-black"
       >
         {m.content}
         {m.image && (
@@ -161,7 +161,7 @@ export default function GnomeChat({
       </div>
     ) : (
       <div key={i} className="flex max-w-[85%] items-end gap-2 self-start">
-        <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-yellow-400/40">
+        <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-#d8ab5f/40">
           <Image src={`/gnomes/${gnome.id}.webp`} alt="" fill sizes="1.75rem" className="object-cover" />
         </div>
         <div className="rounded-2xl rounded-bl-md bg-white/10 px-4 py-2 text-left">
@@ -185,10 +185,10 @@ export default function GnomeChat({
     );
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-950">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-neutral-900 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-2xl border border-[#d8ab5f]/20 bg-[#101012] shadow-[0_24px_80px_rgba(0,0,0,.35)]">
+      <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#171719] px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="relative h-10 w-10 overflow-hidden rounded-full ring-2 ring-yellow-400/50">
+          <div className="relative h-10 w-10 overflow-hidden rounded-full ring-2 ring-#d8ab5f/50">
             <Image src={`/gnomes/${gnome.id}.webp`} alt={gnome.name} fill sizes="2.5rem" className="object-cover" />
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-neutral-900 bg-green-400" />
           </div>
@@ -203,13 +203,13 @@ export default function GnomeChat({
       <div className="border-b border-white/10 bg-black/40 px-4 py-2">
         <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
           <span>Free messages</span>
-          <span className="text-yellow-400">
+          <span className="text-#d8ab5f">
             {freeLeft === null ? "-" : freeMax ? `${freeLeft} / ${freeMax}` : `${freeLeft} left`}
           </span>
         </div>
         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full rounded-full bg-yellow-400 transition-all"
+            className="h-full rounded-full bg-#d8ab5f transition-all"
             style={{ width: `${session && !freeMax ? Math.min(100, freeLeft ?? 0) : meterPct ?? 0}%` }}
           />
         </div>
@@ -217,7 +217,7 @@ export default function GnomeChat({
 
       <div
         ref={listRef}
-        className="flex h-96 flex-col gap-3 overflow-y-auto px-4 py-4"
+        className="flex h-[28rem] flex-col gap-4 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(216,171,95,.06),transparent_55%)] px-4 py-5 sm:h-[32rem]"
       >
         {messages.map(bubble)}
         {picPending && (
@@ -226,28 +226,28 @@ export default function GnomeChat({
           </div>
         )}
         {gate === "pic" && (
-          <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-4 text-center text-xs text-yellow-200">
+          <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-#d8ab5f/30 bg-#d8ab5f/10 px-4 py-4 text-center text-xs text-#f7dfa6">
             <p>*{gnome.name} winks* Private pics need a connected wallet. Connect to unlock them.</p>
             <WalletConnect onConnected={(s) => { setSession(s); setGate(null); }} />
           </div>
         )}
         {pending && (
           <div className="flex items-center gap-2 self-start rounded-2xl bg-white/10 px-4 py-2 text-sm text-neutral-400">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-yellow-400" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-#d8ab5f" />
             {gnome.name} is typing...
           </div>
         )}
         {gate === "guest" && (
-          <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-4 text-center text-xs text-yellow-200">
+          <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-#d8ab5f/30 bg-#d8ab5f/10 px-4 py-4 text-center text-xs text-#f7dfa6">
             <p>*{gnome.name} pouts* That is all your free messages for today. Connect a wallet to keep going, more free messages daily, and VIP gets the most.</p>
             <WalletConnect onConnected={(s) => { setSession(s); setGate(null); }} />
           </div>
         )}
         {gate === "credits" && (
-          <div className="self-center rounded-2xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-3 text-center text-xs text-yellow-200">
+          <div className="self-center rounded-2xl border border-#d8ab5f/30 bg-#d8ab5f/10 px-4 py-3 text-center text-xs text-#f7dfa6">
             {gateDetail}
             <div className="mt-2">
-              <Link href="/credits" className="font-bold text-yellow-400 underline">
+              <Link href="/credits" className="font-bold text-#d8ab5f underline">
                 Buy more credits
               </Link>
             </div>
@@ -269,12 +269,12 @@ export default function GnomeChat({
           value={input}
           onChange={(e) => setInput(e.target.value.slice(0, MAX_LEN))}
           placeholder={`Message ${gnome.name}...`}
-          className="flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+          className="flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-#d8ab5f"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          className="rounded-full bg-yellow-400 px-5 py-2 text-sm font-bold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-30"
+          className="rounded-full bg-#d8ab5f px-5 py-2 text-sm font-bold text-black transition hover:bg-#f1d79d disabled:cursor-not-allowed disabled:opacity-30"
         >
           Continue Chat
         </button>
@@ -288,12 +288,12 @@ export default function GnomeChat({
           value={scene}
           onChange={(e) => setScene(e.target.value.slice(0, 300))}
           placeholder="Describe a private pic..."
-          className="min-w-0 flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-yellow-400"
+          className="min-w-0 flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-#d8ab5f"
         />
         <button
           type="submit"
           disabled={picPending || !scene.trim()}
-          className="whitespace-nowrap rounded-full border border-yellow-400/50 px-4 py-2 text-xs font-bold text-yellow-400 transition hover:bg-yellow-400/10 disabled:cursor-not-allowed disabled:opacity-30"
+          className="whitespace-nowrap rounded-full border border-#d8ab5f/50 px-4 py-2 text-xs font-bold text-#d8ab5f transition hover:bg-#d8ab5f/10 disabled:cursor-not-allowed disabled:opacity-30"
         >
           Get pic{!session?.owner && <span className="hidden sm:inline"> - {usd(picPrice)}</span>}
         </button>
