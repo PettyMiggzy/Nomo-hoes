@@ -110,7 +110,7 @@ export default function MugshotGenerator() {
     ctx.textAlign = "left";
     ctx.fillStyle = "#ec4899";
     ctx.font = "800 34px sans-serif";
-    ctx.fillText("$NOHOES BOOKING", 32, placardY + 52);
+    ctx.fillText("HOEZ.online BOOKING", 32, placardY + 52);
 
     ctx.fillStyle = "#a1a1aa";
     ctx.font = "600 18px monospace";
@@ -138,7 +138,7 @@ export default function MugshotGenerator() {
 
     ctx.fillStyle = "#71717a";
     ctx.font = "500 14px monospace";
-    ctx.fillText("MCSD $NOHOES — WALK OF HOES", 32, CANVAS_H - 18);
+    ctx.fillText("MCSD HOEZ.online — WALK OF HOES", 32, CANVAS_H - 18);
   }, [charges, caseNumber]);
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export default function MugshotGenerator() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement("a");
-    link.download = `nohoes-booking-${caseNumber}.png`;
+    link.download = `hoez-booking-${caseNumber}.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   };

@@ -3,9 +3,9 @@ import Link from "next/link";
 import MugshotGenerator from "@/components/MugshotGenerator";
 
 export const metadata: Metadata = {
-  title: "Walk of Hoes — $NOHOES Booking Generator",
+  title: "Walk of Hoes — HOEZ.online Booking Generator",
   description:
-    "Generate a satirical $NOHOES booking card from our AI mascot lineup. 18+, all in your browser, no real people, no uploads.",
+    "Generate a satirical HOEZ.online booking card from our AI mascot lineup. 18+, all in your browser, no real people, no uploads.",
 };
 
 export default function WalkOfHoes() {
@@ -13,7 +13,7 @@ export default function WalkOfHoes() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          $NOHOES
+          HOEZ.online
         </Link>
         <Link
           href="/"
@@ -31,7 +31,7 @@ export default function WalkOfHoes() {
           Roll the Booking Sheet
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-balance text-neutral-400">
-          Pull a random $NOHOES mascot and slap it with degenerate charges.
+          Pull a random HOEZ.online mascot and slap it with degenerate charges.
           100% AI-generated art, 100% client-side — no real people, no
           photo uploads. 18+, keep it a joke.
         </p>

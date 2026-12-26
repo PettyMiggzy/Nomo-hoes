@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 const SOCIALS = [
-  { label: "X / Twitter", href: "#", handle: "@nohoescoin" },
-  { label: "Telegram", href: "#", handle: "t.me/nohoescoin" },
+  { label: "X / Twitter", href: "#", handle: "@hoezonline" },
+  { label: "Telegram", href: "#", handle: "t.me/hoezonline" },
 ];
 
 const BOOKING_SHEET = [
@@ -28,7 +28,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <span className="text-lg font-black tracking-tight">
-          $NOHOES
+          HOEZ.online
         </span>
         <div className="hidden items-center gap-6 text-sm font-semibold text-neutral-400 sm:flex">
           <Link href="/walk-of-hoes" className="hover:text-white">
@@ -56,7 +56,7 @@ export default function Home() {
           <div className="relative h-56 w-56 overflow-hidden rounded-3xl border-2 border-white/10 shadow-[0_0_60px_-10px_rgba(236,72,153,0.5)] sm:h-72 sm:w-72">
             <Image
               src="/mascot.jpg"
-              alt="$NOHOES mascot booking photo"
+              alt="HOEZ.online mascot booking photo"
               fill
               priority
               sizes="(min-width: 640px) 18rem, 14rem"
@@ -66,7 +66,7 @@ export default function Home() {
 
           <div className="space-y-4">
             <h1 className="text-4xl font-black tracking-tight sm:text-6xl">
-              $NOHOES
+              HOEZ.online
             </h1>
             <p className="mx-auto max-w-xl text-balance text-lg text-neutral-400">
               Booked, charged, and about to moon. No more hoes — just
@@ -176,11 +176,11 @@ export default function Home() {
       <footer className="border-t border-white/10 px-6 py-8">
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-3 text-center text-xs text-neutral-500">
           <p>
-            18+ only. $NOHOES is a satirical meme coin with no intrinsic
+            18+ only. HOEZ.online is a satirical meme coin with no intrinsic
             value or expectation of financial return. Nothing on this site
             is financial advice.
           </p>
-          <p>© {new Date().getFullYear()} $NOHOES. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} HOEZ.online. All rights reserved.</p>
         </div>
       </footer>
     </div>

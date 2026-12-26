@@ -14,20 +14,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "$NOHOES — Launching Soon",
+  title: "HOEZ.online — AI Chat",
   description:
-    "$NOHOES is coming. 18+ meme coin. No more hoes, just gains. Follow for the launch.",
+    "HOEZ.online — 18+ AI characters you can chat with. Not real people.",
   openGraph: {
-    title: "$NOHOES — Launching Soon",
+    title: "HOEZ.online — AI Chat",
     description:
-      "$NOHOES is coming. 18+ meme coin. No more hoes, just gains.",
+      "HOEZ.online — 18+ AI characters you can chat with. Not real people.",
     images: ["/mascot.jpg"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "$NOHOES — Launching Soon",
+    title: "HOEZ.online — AI Chat",
     description:
-      "$NOHOES is coming. 18+ meme coin. No more hoes, just gains.",
+      "HOEZ.online — 18+ AI characters you can chat with. Not real people.",
     images: ["/mascot.jpg"],
   },
 };

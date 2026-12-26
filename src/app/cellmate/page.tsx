@@ -5,7 +5,7 @@ import CellmateChat from "@/components/CellmateChat";
 export const metadata: Metadata = {
   title: "Cellmate — Chat With Bunkie",
   description:
-    "Chat with Bunkie, the $NOHOES AI cellmate. Crude, funny, degenerate — not a real person, not a romance bot.",
+    "Chat with Bunkie, the HOEZ.online AI cellmate. Crude, funny, degenerate — not a real person, not a romance bot.",
 };
 
 export default function Cellmate() {
@@ -13,7 +13,7 @@ export default function Cellmate() {
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
         <Link href="/" className="text-lg font-black tracking-tight">
-          $NOHOES
+          HOEZ.online
         </Link>
         <Link
           href="/"

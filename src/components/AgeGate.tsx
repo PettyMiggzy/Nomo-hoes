@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "nohoes-age-verified";
+const STORAGE_KEY = "hoez-age-verified";
 
 export default function AgeGate() {
   const [verified, setVerified] = useState(true);
@@ -48,9 +48,9 @@ export default function AgeGate() {
             You must be 18+ to enter
           </h2>
           <p className="text-sm text-neutral-400">
-            $NOHOES is a meme coin with crude humor and satirical content.
+            HOEZ.online is an adult-humor site with AI-generated characters. All chat partners are AI, not real people.
             By entering you confirm you are at least 18 years old and
-            understand this is not financial advice.
+            understand that nothing here is real-person content.
           </p>
           <div className="flex flex-col gap-2 pt-2">
             <button

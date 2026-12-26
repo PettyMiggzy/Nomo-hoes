@@ -58,7 +58,7 @@ export default function CellmateChat() {
         <div>
           <p className="text-sm font-bold text-white">Bunkie</p>
           <p className="text-xs text-neutral-500">
-            $NOHOES cellmate · AI, not a real person
+            HOEZ.online cellmate · AI, not a real person
           </p>
         </div>
       </div>
