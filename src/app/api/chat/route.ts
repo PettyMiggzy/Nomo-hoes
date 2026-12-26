@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getGnome } from "@/data/gnomes";
-import { clubPersona } from "@/data/hohoho";
 import { getSession } from "@/lib/auth";
 import {
   canSendMessage,
@@ -21,20 +20,17 @@ const MAX_MESSAGE_LEN = 500;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// The last x-forwarded-for entry is the one our own proxy added.
 function clientIp(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
 }
 
-// Does this turn want a picture? Explicit asks, or club turns once he has paid.
-function wantsPicture(userText: string, venue: string | undefined, paid: boolean): boolean {
+function wantsPicture(userText: string, paid: boolean): boolean {
   const t = userText.toLowerCase();
   const asked =
     /\b(pic|pics|picture|photo|selfie|image|show me|send me|let me see)\b/.test(t) ||
     /\b(nude|naked|nudes|tits|body|undress|strip)\b/.test(t);
   if (asked) return true;
-  // In the club, a paid turn now and then gets a pic unprompted to keep him hooked.
-  return venue === "ho-ho-ho" && paid && Math.random() < 0.34;
+  return paid && Math.random() < 0.34;
 }
 
 async function tryImage(gnomeId: string): Promise<string | null> {
@@ -53,7 +49,7 @@ async function tryImage(gnomeId: string): Promise<string | null> {
 export async function POST(request: Request) {
   const session = await getSession();
 
-  let body: { gnomeId?: string; messages?: ChatMessage[]; venue?: string };
+  let body: { gnomeId?: string; messages?: ChatMessage[] };
   try {
     body = await request.json();
   } catch {
@@ -65,8 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown gnome" }, { status: 400 });
   }
 
-  // The Ho Ho Ho page promises its hostesses never hide being an AI.
-  const persona = body.venue === "ho-ho-ho" ? clubPersona(gnome) : gnome.persona;
+  const persona = gnome.persona;
 
   const trimmed = (Array.isArray(body.messages) ? body.messages : [])
     .filter(
@@ -91,8 +86,7 @@ export async function POST(request: Request) {
     try {
       const { reply, costUsd } = await veniceChat(persona, trimmed);
       await logUsage(null, "chat", false, costUsd);
-      // Guests get one teaser pic to bait sign-up; no wallet to charge.
-      const image = wantsPicture(lastUser, body.venue, true) ? await tryImage(gnome.id) : null;
+      const image = wantsPicture(lastUser, true) ? await tryImage(gnome.id) : null;
       return NextResponse.json({ reply, image, guestRemaining: remaining });
     } catch (e) {
       console.error("Venice chat error", e);
@@ -131,9 +125,8 @@ export async function POST(request: Request) {
 
   await recordMessage(session.wallet, gnome.id);
 
-  // Paid, non-guest and turned on by this turn: sell a pic, charging an image credit.
   let image: string | null = null;
-  if (wantsPicture(lastUser, body.venue, !wasFree)) {
+  if (wantsPicture(lastUser, !wasFree)) {
     if (await debitCredits(session.wallet, PRICING.creditsPerImage, `image:${gnome.id}`)) {
       image = await tryImage(gnome.id);
     }
