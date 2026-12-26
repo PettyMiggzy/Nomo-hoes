@@ -17,17 +17,17 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://hoez.online"),
   title: "HOEZ.online — 18+ AI Companions",
   description:
-    "Fictional AI companions. Chat free, then keep going with credits. 18+ only.",
+    "Meet your favorite fictional AI companions. Private 18+ chats, creator galleries, and credit-powered conversations.",
   openGraph: {
     title: "HOEZ.online — 18+ AI Companions",
-    description: "Fictional AI companions. Chat free, then keep going with credits.",
-    images: ["/gnomes/emily.webp"],
+    description: "Meet your favorite fictional AI companions. Private 18+ chats, creator galleries, and credit-powered conversations.",
+    images: ["/nomo/launch/nohoes-banner.png"],
   },
   twitter: {
     card: "summary_large_image",
     title: "HOEZ.online — 18+ AI Companions",
     description: "Fictional AI companions. Chat free, then keep going with credits.",
-    images: ["/gnomes/emily.webp"],
+    images: ["/nomo/launch/nohoes-banner.png"],
   },
 };
 
