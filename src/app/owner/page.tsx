@@ -39,8 +39,8 @@ export default function OwnerLogin() {
   return (
     <div className="flex flex-1 items-center justify-center px-6 py-24">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-white/10 bg-neutral-900/60 p-6 text-center">
-        <h1 className="text-xl font-black">Owner Access</h1>
+      <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-amber-300/10 bg-[#11100e] p-6 text-center">
+        <h1 className="text-xl font-black text-amber-50">Owner Access</h1>
         {signedIn ? (
           <>
             <p className="text-sm text-neutral-400">
@@ -54,25 +54,25 @@ export default function OwnerLogin() {
             </Link>
             <Link
               href="/owner/ads"
-              className="rounded-full border border-emerald-400/50 px-6 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/10"
+              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"
             >
               Ad Review Queue
             </Link>
             <Link
               href="/owner/marketplace"
-              className="rounded-full border border-emerald-400/50 px-6 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/10"
+              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"
             >
               Marketplace Review Queue
             </Link>
             <Link
               href="/owner/premium"
-              className="rounded-full border border-emerald-400/50 px-6 py-3 text-sm font-bold text-emerald-300 transition hover:bg-emerald-400/10"
+              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"
             >
               Premium Content
             </Link>
             <Link
               href="/owner/payouts"
-              className="rounded-full border border-amber-400/50 px-6 py-3 text-sm font-bold text-amber-300 transition hover:bg-amber-400/10"
+              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-400/10"
             >
               Pool &amp; Payouts
             </Link>
@@ -84,7 +84,7 @@ export default function OwnerLogin() {
             </Link>
             <Link
               href="/gnomes"
-              className="rounded-full bg-pink-500 px-6 py-3 text-sm font-bold text-black transition hover:bg-pink-400"
+              className="rounded-full bg-amber-300 px-6 py-3 text-sm font-bold text-black transition hover:bg-amber-200"
             >
               Go to the Gnomes
             </Link>
@@ -106,12 +106,12 @@ export default function OwnerLogin() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="rounded-lg bg-white/5 px-4 py-2 text-white focus:outline-none focus:ring-1 focus:ring-pink-500"
+              className="rounded-lg bg-white/5 px-4 py-2 text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
             />
             <button
               type="submit"
               disabled={pending || !password}
-              className="rounded-full bg-pink-500 px-6 py-3 text-sm font-bold text-black transition hover:bg-pink-400 disabled:opacity-50"
+              className="rounded-full bg-amber-300 px-6 py-3 text-sm font-bold text-black transition hover:bg-amber-200 disabled:opacity-50"
             >
               {pending ? "Checking..." : "Sign in"}
             </button>
