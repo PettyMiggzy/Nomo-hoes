@@ -71,11 +71,11 @@ export default function OwnerPayoutsPage() {
   const pool = data?.pool;
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Pool &amp; Payouts</h1>
+          <h1 className="text-2xl font-black text-amber-50">Pool &amp; Payouts</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -86,11 +86,11 @@ export default function OwnerPayoutsPage() {
           <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "USDG in pool", value: pool.usdgInPool === null ? "—" : usd(pool.usdgInPool), tone: "text-white" },
-              { label: "Owed to creators", value: usd(pool.creatorsOwed), tone: "text-amber-300" },
-              { label: "Yours to spend", value: pool.platformShare === null ? "—" : usd(pool.platformShare), tone: "text-emerald-300" },
+              { label: "Owed to creators", value: usd(pool.creatorsOwed), tone: "text-amber-200" },
+              { label: "Yours to spend", value: pool.platformShare === null ? "—" : usd(pool.platformShare), tone: "text-amber-200" },
               { label: "Paid out so far", value: usd(pool.paidOut), tone: "text-neutral-300" },
             ].map((c) => (
-              <div key={c.label} className="rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+              <div key={c.label} className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-4">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-500">{c.label}</p>
                 <p className={`mt-1 text-xl font-black ${c.tone}`}>{c.value}</p>
               </div>
@@ -120,7 +120,7 @@ export default function OwnerPayoutsPage() {
         {data && data.pending.length === 0 && <p className="text-center text-neutral-500">No pending cash-outs.</p>}
         <div className="flex flex-col gap-3">
           {data?.pending.map((p) => (
-            <div key={p.id} className="rounded-2xl border border-white/10 bg-neutral-900/60 p-4 text-left text-sm">
+            <div key={p.id} className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-4 text-left text-sm">
               <p className="text-lg font-black text-white">{usd(p.amount)} USDG</p>
               <p className="text-neutral-400">
                 Send on {chainOf(p.payoutWallet) === "sol" ? "Solana" : "Robinhood Chain"} to{" "}
@@ -143,7 +143,7 @@ export default function OwnerPayoutsPage() {
                 <button
                   disabled={busy === p.id || !tx[p.id]?.trim()}
                   onClick={() => act(p, "paid")}
-                  className="rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-black disabled:opacity-40"
+                  className="rounded-full bg-amber-300 px-4 py-1.5 text-xs font-bold text-black disabled:opacity-40"
                 >
                   Mark paid
                 </button>
@@ -170,7 +170,7 @@ export default function OwnerPayoutsPage() {
                     {usd(p.amount)} → <span className="font-mono">{p.payoutWallet.slice(0, 10)}…</span>
                   </span>
                   {p.status === "paid" && p.txHash ? (
-                    <a href={explorerTx(p.txHash)} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">
+                    <a href={explorerTx(p.txHash)} target="_blank" rel="noopener noreferrer" className="text-amber-200 underline">
                       paid
                     </a>
                   ) : (
