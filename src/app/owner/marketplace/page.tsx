@@ -63,11 +63,11 @@ export default function OwnerMarketplacePage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Marketplace Review Queue</h1>
+          <h1 className="text-2xl font-black text-amber-50">Marketplace Review Queue</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -78,7 +78,7 @@ export default function OwnerMarketplacePage() {
 
         <div className="flex flex-col gap-4">
           {posts?.map((p) => (
-            <div key={p.id} className="flex gap-4 rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+            <div key={p.id} className="flex gap-4 rounded-2xl border border-amber-300/10 bg-[#11100e] p-4">
               {previews[p.id] && p.kind === "clip" ? (
                 <video src={previews[p.id]} controls className="h-40 w-40 shrink-0 rounded-lg object-cover" />
               ) : previews[p.id] ? (
@@ -98,12 +98,12 @@ export default function OwnerMarketplacePage() {
                 </p>
                 <p className="font-mono text-xs text-neutral-500">{p.creatorWallet}</p>
                 <p className="text-xs text-neutral-400">{p.scene}</p>
-                <p className="text-xs text-emerald-400">${p.priceNomo}</p>
+                <p className="text-xs text-amber-300">${p.priceNomo}</p>
                 <div className="mt-2 flex gap-2">
                   <button
                     disabled={busy === p.id}
                     onClick={() => review(p.id, true)}
-                    className="rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-black transition hover:bg-emerald-300 disabled:opacity-50"
+                    className="rounded-full bg-amber-300 px-4 py-1.5 text-xs font-bold text-black transition hover:bg-amber-200 disabled:opacity-50"
                   >
                     Approve
                   </button>
