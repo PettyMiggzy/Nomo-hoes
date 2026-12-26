@@ -185,7 +185,7 @@ export default function MarketplacePage() {
 
   const pill = (active: boolean) =>
     `flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-sm transition ${
-      active ? "bg-pink-500 font-bold text-black" : "text-neutral-300 hover:bg-white/5"
+      active ? "bg-amber-300 font-bold text-black" : "text-neutral-300 hover:bg-white/5"
     }`;
 
   const sidebar = (
@@ -224,7 +224,7 @@ export default function MarketplacePage() {
         <select
           value={gnome ?? ""}
           onChange={(e) => setGnome(e.target.value || null)}
-          className="w-full rounded-lg bg-white/5 px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-pink-400"
+          className="w-full rounded-lg bg-white/5 px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
         >
           <option value="">All girls</option>
           {gnomes.map(([id, name]) => (
@@ -239,8 +239,8 @@ export default function MarketplacePage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-6 sm:px-6">
-        <Link href="/" className="text-lg font-black tracking-tight">
+      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between border-b border-amber-200/10 px-4 py-5 sm:px-6">
+        <Link href="/" className="text-lg font-black tracking-tight text-amber-100">
           HOEZ.online
         </Link>
         <div className="flex items-center gap-4">
@@ -255,7 +255,7 @@ export default function MarketplacePage() {
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-24 pt-2 sm:px-6">
         <div className="flex flex-col items-center text-center">
-          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Marketplace</h1>
+          <h1 className="text-3xl font-black tracking-tight text-amber-50 sm:text-5xl">Marketplace</h1>
           <p className="mx-auto mt-3 max-w-lg text-balance text-neutral-400">
             Explicit photos and clips of every gnome, from us and from creators. Unlock with credits, keep forever.
           </p>
@@ -272,7 +272,7 @@ export default function MarketplacePage() {
           {session && !session.owner && balance !== null && (
             <p className="mt-4 text-sm text-neutral-400">
               Credits: <span className="font-bold text-white">{usd(balance)}</span> ·{" "}
-              <Link href="/credits" className="font-bold text-pink-400 hover:text-pink-300">
+              <Link href="/credits" className="font-bold text-amber-300 hover:text-amber-200">
                 Top up
               </Link>
             </p>
@@ -281,7 +281,7 @@ export default function MarketplacePage() {
             <p className="mt-4 max-w-md text-xs text-neutral-300">
               {status}{" "}
               {needTopUp && (
-                <Link href="/credits" className="font-bold text-pink-400 underline">
+                <Link href="/credits" className="font-bold text-amber-300 underline">
                   Top up →
                 </Link>
               )}
@@ -321,7 +321,7 @@ export default function MarketplacePage() {
               {shown.map((e) => {
                 const src = media[e.key];
                 return (
-                  <div key={e.key} className="flex flex-col overflow-hidden rounded-xl border border-white/10 bg-neutral-900/60">
+                  <div key={e.key} className="flex flex-col overflow-hidden rounded-xl border border-amber-300/10 bg-[#11100e]">
                     <button
                       className="relative aspect-square w-full overflow-hidden"
                       onClick={() => src && setViewing(e)}
@@ -351,7 +351,7 @@ export default function MarketplacePage() {
                         {e.kind === "clip" ? "▶ Clip" : "Photo"}
                       </span>
                       {e.category && (
-                        <span className="absolute right-2 top-2 rounded-full bg-rose-600/90 px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="absolute right-2 top-2 rounded-full bg-amber-500/90 px-2 py-0.5 text-[10px] font-bold text-white">
                           {categoryLabel(e.category)}
                         </span>
                       )}
@@ -365,14 +365,14 @@ export default function MarketplacePage() {
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={e.creatorAvatar} alt="" className="h-5 w-5 rounded-full object-cover" />
                         ) : (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-pink-500/30 text-[9px] font-black text-pink-200">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-300/30 text-[9px] font-black text-pink-200">
                             {e.creatorName.slice(0, 1).toUpperCase()}
                           </span>
                         )}
                         {e.source === "creator" && e.creatorWallet ? (
                           <Link
                             href={`/creators/${e.creatorWallet}`}
-                            className="truncate text-[11px] text-neutral-400 underline-offset-2 hover:text-pink-300 hover:underline"
+                            className="truncate text-[11px] text-neutral-400 underline-offset-2 hover:text-amber-200 hover:underline"
                           >
                             {e.creatorName} · 💬
                           </Link>
@@ -396,7 +396,7 @@ export default function MarketplacePage() {
                         <button
                           disabled={!session || session.owner || busy === e.key}
                           onClick={() => buy(e)}
-                          className="mt-auto rounded-full bg-pink-500 px-3 py-1.5 text-xs font-bold text-black transition hover:bg-pink-400 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="mt-auto rounded-full bg-amber-300 px-3 py-1.5 text-xs font-bold text-black transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           {busy === e.key ? "Processing..." : `${session ? "Unlock — " : ""}${usd(e.priceNomo)}`}
                         </button>
