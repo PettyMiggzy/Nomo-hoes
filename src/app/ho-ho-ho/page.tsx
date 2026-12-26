@@ -21,6 +21,7 @@ const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
 const DESCRIPTION = "After hours, the girls are in. A members' club for adults, 18+ only.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hoez.online"), // makes share-card pictures load
   title: "Ho Ho Ho",
   description: DESCRIPTION,
   openGraph: { title: "Ho Ho Ho", description: DESCRIPTION, images: ["/ho-ho-ho/velvetmoth.jpg"] },
