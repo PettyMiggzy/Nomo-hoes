@@ -53,11 +53,11 @@ export default function OwnerAdsPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Ad Review Queue</h1>
+          <h1 className="text-2xl font-black text-amber-50">Ad Review Queue</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -69,7 +69,7 @@ export default function OwnerAdsPage() {
 
         <div className="flex flex-col gap-4">
           {ads?.map((ad) => (
-            <div key={ad.id} className="flex gap-4 rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+            <div key={ad.id} className="flex gap-4 rounded-2xl border border-amber-300/10 bg-[#11100e] p-4">
               <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-lg border border-white/10">
                 {ad.mediaType === "video" ? (
                   <video src={ad.mediaUrl} className="h-full w-full object-cover" muted autoPlay loop playsInline />
@@ -81,7 +81,7 @@ export default function OwnerAdsPage() {
               <div className="flex flex-1 flex-col gap-1 text-left text-sm">
                 <p className="font-mono text-xs text-neutral-500">{ad.wallet}</p>
                 {ad.linkUrl && (
-                  <a href={ad.linkUrl} target="_blank" rel="noopener noreferrer" className="truncate text-pink-400 hover:underline">
+                  <a href={ad.linkUrl} target="_blank" rel="noopener noreferrer" className="truncate text-amber-300 hover:underline">
                     {ad.linkUrl}
                   </a>
                 )}
@@ -90,7 +90,7 @@ export default function OwnerAdsPage() {
                   <button
                     disabled={busy === ad.id}
                     onClick={() => review(ad.id, true)}
-                    className="rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-black transition hover:bg-emerald-300 disabled:opacity-50"
+                    className="rounded-full bg-amber-300 px-4 py-1.5 text-xs font-bold text-black transition hover:bg-amber-200 disabled:opacity-50"
                   >
                     Approve
                   </button>
