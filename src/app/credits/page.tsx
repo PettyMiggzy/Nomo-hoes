@@ -136,6 +136,7 @@ export default function CreditsPage() {
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
+        <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Gnomes
         </Link>
@@ -146,7 +147,7 @@ export default function CreditsPage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-pink-500/30 bg-pink-500/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
             Credits &amp; VIP
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Keep the Burrow Open</h1>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Buy Credits</h1>
         </div>
 
         {!session ? (

@@ -41,7 +41,7 @@ export default function GnomeAd({ gnomes }: { gnomes: AdGnome[] }) {
         Online now
       </span>
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/80 to-transparent p-3 pt-10 text-left">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-pink-400">Also in the burrow</p>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-pink-400">Also online</p>
         <p className="text-base font-black text-white">{g.name}</p>
         <p className="text-[11px] leading-tight text-neutral-300">{g.tagline}</p>
         <p className="mt-2 inline-block rounded-full bg-pink-500 px-3 py-1 text-xs font-bold text-black">

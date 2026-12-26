@@ -62,6 +62,7 @@ export default function MessagesPage() {
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
+        <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
           Marketplace
         </Link>

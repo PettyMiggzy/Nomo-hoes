@@ -109,7 +109,7 @@ export default function AdvertisePage() {
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-emerald-400">
             Advertise
           </span>
-          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Run Your Ad in the Burrow</h1>
+          <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Advertise on HOEZ</h1>
           <p className="mx-auto mt-3 max-w-sm text-balance text-sm text-neutral-400">
             Your image or short video, right next to every gnome chat, for {p?.adDays ?? 7} days.
           </p>

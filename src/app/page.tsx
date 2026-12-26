@@ -226,7 +226,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <nav className="order-last flex w-full items-center justify-center divide-x divide-white/10 text-sm font-semibold md:order-none md:w-auto">
             {[
               { label: "The Girls", href: "/gnomes" },
-              { label: "Confess", href: "/ho-ho-ho" },
+              { label: "Meet the Girls", href: "/gnomes" },
               { label: "Private Chat", href: CHAT_HREF },
               { label: "VIP", href: "/credits" },
               { label: "$HO", href: "/token" },
@@ -283,9 +283,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <span>·</span>
                 <span>Flirt</span>
                 <span>·</span>
-                <span>Confess</span>
-                <span>·</span>
                 <span>Private</span>
+                <span>·</span>
+                <span>Credits</span>
               </p>
               <ul className="grid w-full grid-cols-4 gap-3">
                 {FEATURES.map((f) => (
