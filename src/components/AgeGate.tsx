@@ -8,7 +8,7 @@ export default function AgeGate() {
   const { verified, confirm } = useAgeVerified();
   const pathname = usePathname();
 
-  // The Ho Ho Ho club has its own door (ClubDoor), which shares this answer.
+  // The club page has its own door (ClubDoor), which shares this answer.
   if (verified || pathname === "/ho-ho-ho") return null;
 
   const leave = () => {
@@ -20,7 +20,7 @@ export default function AgeGate() {
       <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 text-center shadow-2xl">
         <div className="relative h-40 w-full">
           <Image
-            src="/gnomes/brambleflower.webp"
+            src="/gnomes/emily.webp"
             alt=""
             fill
             sizes="24rem"
@@ -30,14 +30,14 @@ export default function AgeGate() {
           <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
         </div>
         <div className="-mt-10 space-y-4 px-6 pb-8">
-          <span className="inline-block rounded-full bg-pink-500/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-pink-400">
+          <span className="inline-block rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold uppercase tracking-widest text-yellow-400">
             Age Verification
           </span>
           <h2 className="text-xl font-black text-white">
             You must be 18+ to enter
           </h2>
           <p className="text-sm text-neutral-400">
-            NOMO HOES features fictional AI companions and 18+ content, plus
+            HOEZ.online features fictional AI companions and 18+ content, plus
             a meme token with no intrinsic value. By entering you confirm you
             are at least 18 years old and understand this is not financial
             advice.
@@ -45,7 +45,7 @@ export default function AgeGate() {
           <div className="flex flex-col gap-2 pt-2">
             <button
               onClick={confirm}
-              className="w-full rounded-full bg-pink-500 px-5 py-3 text-sm font-bold text-black transition hover:bg-pink-400"
+              className="w-full rounded-full bg-yellow-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-yellow-300"
             >
               I&apos;m 18+ — Let Me In
             </button>

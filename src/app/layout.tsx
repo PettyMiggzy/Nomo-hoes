@@ -14,19 +14,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NOMO HOES — 18+ Gnome Companions",
+  metadataBase: new URL("https://hoez.online"),
+  title: "HOEZ.online — 18+ AI Companions",
   description:
-    "24 fictional gnome companions. Chat free, then keep going with credits. 18+ only.",
+    "Fictional AI companions. Chat free, then keep going with credits. 18+ only.",
   openGraph: {
-    title: "NOMO HOES — 18+ Gnome Companions",
-    description: "24 fictional gnome companions. Chat free, then keep going with credits.",
-    images: ["/gnomes/brambleflower.webp"],
+    title: "HOEZ.online — 18+ AI Companions",
+    description: "Fictional AI companions. Chat free, then keep going with credits.",
+    images: ["/gnomes/emily.webp"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "NOMO HOES — 18+ Gnome Companions",
-    description: "24 fictional gnome companions. Chat free, then keep going with credits.",
-    images: ["/gnomes/brambleflower.webp"],
+    title: "HOEZ.online — 18+ AI Companions",
+    description: "Fictional AI companions. Chat free, then keep going with credits.",
+    images: ["/gnomes/emily.webp"],
   },
 };
 

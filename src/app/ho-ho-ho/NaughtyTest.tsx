@@ -6,7 +6,7 @@ import styles from "./club.module.css";
 const REASONS = [
   'Texted "you up?" to a group chat.',
   "Told her you were six foot. She has a tape measure.",
-  "Crystalwhip already asked what time you get off work.",
+  "Jazz already asked what time you get off work.",
   'Said "one drink" four drinks ago.',
   "Your search history has been sealed by the court.",
   "Winked at the bartender. The bartender winked back.",
@@ -34,7 +34,7 @@ export default function NaughtyTest() {
         <div>
           <h2>How naughty are you, really?</h2>
           <p className={styles.lead}>
-            Give Velvetmoth your name. She has your file open and a drink in her hand.
+            Give Aliyah your name. She has your file open and a drink in her hand.
           </p>
           <form
             onSubmit={(e) => {

@@ -21,43 +21,43 @@ const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
 const DESCRIPTION = "After hours, the girls are in. A members' club for adults, 18+ only.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://hoez.online"), // makes share-card pictures load
-  title: "Ho Ho Ho",
+  metadataBase: new URL("https://hoez.online"),
+  title: "The Club",
   description: DESCRIPTION,
-  openGraph: { title: "Ho Ho Ho", description: DESCRIPTION, images: ["/ho-ho-ho/velvetmoth.jpg"] },
+  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/ho-ho-ho/luna.jpg"] },
   twitter: {
     card: "summary_large_image",
-    title: "Ho Ho Ho",
+    title: "The Club",
     description: DESCRIPTION,
-    images: ["/ho-ho-ho/velvetmoth.jpg"],
+    images: ["/ho-ho-ho/luna.jpg"],
   },
 };
 
 export default async function HoHoHoPage() {
-  await connection(); // prices come from the server's settings, not the build's
+  await connection();
   return (
     <div className={`${bodoni.variable} ${jost.variable} ${styles.club}`}>
       <ClubDoor />
 
       <nav className={styles.nav}>
-        <b>Ho Ho Ho</b>
+        <b>The Club</b>
         <a href="#cast">The girls</a>
         <a href="#sin">Confess</a>
         <a href="#chat">Private room</a>
         <a className={styles.btn} href="#coin">
-          $HOHOHO
+          $HO
         </a>
       </nav>
 
       <main>
         <section className={styles.hero}>
           <div className={styles.trio}>
-            <ClubVideo id="crystalwhip" label="Crystalwhip in armour" />
-            <ClubVideo id="velvetmoth" label="Velvetmoth in glasses and black velvet" />
-            <ClubVideo id="shadowveil" label="Shadowveil in black leather" />
+            <ClubVideo id="jazz" label="Jazz in leather" />
+            <ClubVideo id="luna" label="Luna in lace" />
+            <ClubVideo id="emily" label="Emily at the bar" />
           </div>
           <div className={styles.front}>
-            <h1>Ho Ho Ho</h1>
+            <h1>After Hours</h1>
             <p className={styles.lead}>Before hours is for sleeping. The girls are in.</p>
             <div className={styles.go}>
               <a className={styles.btn} href="#chat">
@@ -77,18 +77,18 @@ export default async function HoHoHoPage() {
         <section className={`${styles.band} ${styles.wine}`} id="coin">
           <div className={`${styles.in} ${styles.two}`}>
             <div>
-              <h2>$HOHOHO</h2>
+              <h2>$HO</h2>
               <p className={styles.lead}>
-                The club&apos;s own coin. The real contract address will only ever be posted here and on our own
+                The club&apos;s own coin, on Solana. The real contract address will only ever be posted here and on our own
                 X and Telegram.
               </p>
             </div>
             <div>
               <dl>
                 <dt>Name</dt>
-                <dd>Ho Ho Ho</dd>
+                <dd>$HO</dd>
                 <dt>Chain</dt>
-                <dd>Announced at launch</dd>
+                <dd>Solana</dd>
                 <dt>Contract</dt>
                 <dd>Posted here at launch</dd>
               </dl>
@@ -103,7 +103,7 @@ export default async function HoHoHoPage() {
       <footer className={styles.footer}>
         <div className={styles.in}>
           <p>
-            18+ only. Every character is a fictional adult and an AI. $HOHOHO is a memecoin made for fun: it has
+            18+ only. Every character is a fictional adult and an AI. $HO is a memecoin made for fun: it has
             no value of its own, nobody is promising you a profit, and nothing here is financial advice.
           </p>
         </div>
