@@ -24,12 +24,12 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://hoez.online"),
   title: "The Club",
   description: DESCRIPTION,
-  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/ho-ho-ho/luna.jpg"] },
+  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/gnomes/luna.webp"] },
   twitter: {
     card: "summary_large_image",
     title: "The Club",
     description: DESCRIPTION,
-    images: ["/ho-ho-ho/luna.jpg"],
+    images: ["/gnomes/luna.webp"],
   },
 };
 
@@ -70,7 +70,7 @@ export default async function HoHoHoPage() {
           </div>
         </section>
 
-        <ClubRooms hostesses={clubHostesses()} guestFree={PRICING.guestFreeMessages}>
+        <ClubRooms hostesses={clubHostesses()} guestFree={PRICING.guestFreeMessages} picPrice={PRICING.creditsPerImage}>
           <NaughtyTest />
         </ClubRooms>
 
