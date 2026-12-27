@@ -262,11 +262,11 @@ export default function ClubRooms({
               </li>
               <li>
                 <b>10 messages</b>
-                <span>$1, coming soon</span>
+                <span>$5, coming soon</span>
               </li>
               <li>
                 <b>100 messages</b>
-                <span>$5, coming soon</span>
+                <span>$50, coming soon</span>
               </li>
             </ul>
           </div>
@@ -319,10 +319,10 @@ export default function ClubRooms({
                   Those were your free messages for today. Come back tomorrow, or wait for the packs.
                   <div className={styles.go}>
                     <button type="button" className={styles.btn} disabled>
-                      10 for $1, coming soon
+                      10 for $5, coming soon
                     </button>
                     <button type="button" className={`${styles.btn} ${styles.line}`} disabled>
-                      100 for $5, coming soon
+                      100 for $50, coming soon
                     </button>
                   </div>
                 </div>
