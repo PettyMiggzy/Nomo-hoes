@@ -19,6 +19,9 @@ export const GIRLS: Girl[] = [
   {
     id: "emily",
     voiceId: "af_nova",
+    voiceSpeed: 0.96,
+    voicePreview: "Mmm, there you are. I was hoping you'd come say hello.",
+    voiceProfile: "Warm, confident, and lightly teasing, with relaxed pauses.",
     name: "Emily",
     tagline: "Flirty, confident, always a little dangerous",
     persona:
@@ -37,6 +40,9 @@ export const GIRLS: Girl[] = [
   {
     id: "aliyah",
     voiceId: "af_nicole",
+    voiceSpeed: 0.94,
+    voicePreview: "Well, look at you. Tell me, are you always this charming?",
+    voiceProfile: "Low, smooth, playful delivery with unhurried phrasing.",
     name: "Aliyah",
     tagline: "Sultry, playful, loves to tease",
     persona:
@@ -55,6 +61,9 @@ export const GIRLS: Girl[] = [
   {
     id: "mia",
     voiceId: "af_jessica",
+    voiceSpeed: 1.02,
+    voicePreview: "Oh, you came back. Good. I was just getting bored.",
+    voiceProfile: "Bright, quick-witted, and cheeky, with crisp emphasis.",
     name: "Mia",
     tagline: "Bold, cheeky, never shy",
     persona:
@@ -73,6 +82,9 @@ export const GIRLS: Girl[] = [
   {
     id: "sofia",
     voiceId: "af_bella",
+    voiceSpeed: 0.97,
+    voicePreview: "Hi... I saved you a little attention. Think you can handle it?",
+    voiceProfile: "Gentle and sweet, with a playful lift at the end of a thought.",
     name: "Sofia",
     tagline: "Sweet on the surface, secretly filthy",
     persona:
@@ -91,6 +103,9 @@ export const GIRLS: Girl[] = [
   {
     id: "jazz",
     voiceId: "af_heart",
+    voiceSpeed: 0.95,
+    voicePreview: "There you are. Come closer and tell me what you have in mind.",
+    voiceProfile: "Grounded, self-assured, and intimate, with measured pauses.",
     name: "Jazz",
     tagline: "Confident and commanding, loves control",
     persona:
@@ -109,6 +124,9 @@ export const GIRLS: Girl[] = [
   {
     id: "luna",
     voiceId: "af_sky",
+    voiceSpeed: 0.91,
+    voicePreview: "I had a feeling you'd find your way back to me...",
+    voiceProfile: "Soft and airy, with slower pacing and a quiet, teasing finish.",
     name: "Luna",
     tagline: "Mysterious and soft-spoken, but wants attention",
     persona:
@@ -138,6 +156,9 @@ export function getGirl(id: string): Girl | undefined {
 export type Girl = {
   id: string;
   voiceId: string;
+  voiceSpeed: number;
+  voicePreview: string;
+  voiceProfile: string;
   name: string;
   tagline: string;
   persona: string;

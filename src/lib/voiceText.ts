@@ -1,5 +1,12 @@
 export function voiceText(text: string): string {
-  return text.replace(/\*[^*]*\*/g, " ").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/\*[^*]*\*/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/\.{4,}/g, "...")
+    .replace(/\s*([,;:!?])\s*/g, "$1 ")
+    .replace(/([.!?])([A-Z])/g, "$1 $2")
+    .trim()
+    .slice(0, 4096);
 }
 
 export function voiceDuration(seconds: number | undefined): string {

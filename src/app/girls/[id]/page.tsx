@@ -10,6 +10,7 @@ import NsfwTeaser from "@/components/NsfwTeaser";
 import GirlAd from "@/components/GirlAd";
 import AdSlot from "@/components/AdSlot";
 import PremiumGallery from "@/components/PremiumGallery";
+import VoicePreview from "@/components/VoicePreview";
 
 export function generateStaticParams() {
   return GIRLS.map((g) => ({ id: g.id }));
@@ -130,6 +131,8 @@ export default async function GirlPage({
               </span>
             ))}
           </div>
+
+          <VoicePreview girlId={girl.id} profile={girl.voiceProfile} />
 
           <div className="mt-4">
             <GirlChat girl={girl} guestFree={PRICING.guestFreeMessages} picPrice={PRICING.creditsPerImage} />

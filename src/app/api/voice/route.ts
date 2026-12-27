@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const res = await fetch("https://api.venice.ai/api/v1/audio/speech", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "tts-kokoro", response_format: "mp3", input: voiceText(text), voice: girl.voiceId }),
+      body: JSON.stringify({ model: "tts-kokoro", response_format: "mp3", input: voiceText(text), voice: girl.voiceId, speed: girl.voiceSpeed }),
       signal: AbortSignal.timeout(45_000),
       cache: "no-store",
     });
