@@ -29,6 +29,7 @@ export default function WalletConnect({
   const [status, setStatus] = useState<Status>("checking");
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showPhantomInstall, setShowPhantomInstall] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,9 +78,16 @@ export default function WalletConnect({
 
   const connect = async (chain: Chain) => {
     setError(null);
+    setShowPhantomInstall(false);
     const phantom = chain === "sol" ? getPhantom() : null;
     if (chain === "sol" && !phantom) {
+      if (/android|iphone|ipad|ipod/i.test(navigator.userAgent)) {
+        const browseUrl = `https://phantom.com/ul/browse/${encodeURIComponent(window.location.href)}?ref=${encodeURIComponent(window.location.origin)}`;
+        window.location.assign(browseUrl);
+        return;
+      }
       setError("No Phantom wallet found. Open this page in Phantom or install the Phantom app.");
+      setShowPhantomInstall(true);
       setStatus("error");
       return;
     }
@@ -139,7 +147,16 @@ export default function WalletConnect({
           </button>
         ))}
       </div>
-      {error && <p className="max-w-xs text-center text-xs text-red-400">{error}</p>}
+      {error && (
+        <p className="max-w-xs text-center text-xs text-red-400">
+          {error}{" "}
+          {showPhantomInstall && (
+            <a href="https://phantom.com/download" target="_blank" rel="noopener noreferrer" className="font-bold underline">
+              Install Phantom
+            </a>
+          )}
+        </p>
+      )}
     </div>
   );
 }
