@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { isGuestWallet } from "@/lib/address";
-import { getCreator, setCreatorAvatar } from "@/lib/marketplace";
+import { getCreator, setCreatorAvatar } from "@/lib/creatorProfile";
 import { makeAvatar } from "@/lib/teaser";
 import { normalizeWallet } from "@/lib/address";
 import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";

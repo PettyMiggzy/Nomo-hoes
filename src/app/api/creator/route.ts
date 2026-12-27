@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { isGuestWallet } from "@/lib/address";
-import { getCreator, upsertCreator, myPosts, creatorEarnings } from "@/lib/marketplace";
-import { getDmSettings, dmEarnings } from "@/lib/dm";
+import { getCreator, upsertCreator } from "@/lib/creatorProfile";
 
 export const runtime = "nodejs";
 
@@ -17,13 +16,7 @@ export async function GET() {
   const creator = await getCreator(session.wallet);
   if (!creator) return NextResponse.json({ creator: null });
 
-  const [posts, earnings, dm, dmEarned] = await Promise.all([
-    myPosts(session.wallet),
-    creatorEarnings(session.wallet),
-    getDmSettings(session.wallet),
-    dmEarnings(session.wallet),
-  ]);
-  return NextResponse.json({ creator, posts, earnings, dm, dmEarnings: dmEarned });
+  return NextResponse.json({ creator });
 }
 
 // Body: { displayName, bio?, agree } -- signs up (or edits) a creator

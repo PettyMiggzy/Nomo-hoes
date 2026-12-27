@@ -6,7 +6,6 @@ import { allItems, createItem, premiumRevenue, updateItem, type PremiumKind } fr
 import { PRICING } from "@/lib/pricing";
 import { isCategory } from "@/lib/categories";
 import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
-import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -31,7 +30,6 @@ export async function GET() {
 // The teaser is a pre-blurred still made before upload; it's the only thing
 // non-buyers ever see.
 export async function POST(request: Request) {
-  if (!MARKETPLACE_ENABLED) return NextResponse.json({ error: "Marketplace uploads are paused." }, { status: 503 });
   if (!(await requireOwner())) return NextResponse.json({ error: "Owner only" }, { status: 403 });
   if (!objectStorageReady()) return NextResponse.json({ error: "Uploads are unavailable right now." }, { status: 503 });
 

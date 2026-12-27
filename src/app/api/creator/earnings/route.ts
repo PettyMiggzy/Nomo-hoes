@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isGuestWallet, isWalletAddress } from "@/lib/address";
 import { getSession } from "@/lib/auth";
-import { getCreator } from "@/lib/marketplace";
+import { getCreator } from "@/lib/creatorProfile";
 import { earningsBalance, getPayoutWallet, myPayouts, setPayoutWallet } from "@/lib/earnings";
 import { PRICING } from "@/lib/pricing";
 

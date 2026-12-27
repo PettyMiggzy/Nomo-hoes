@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { openReports, resolveReport } from "@/lib/reports";
-import { takeDownCreatorPosts, takeDownPost } from "@/lib/marketplace";
+import { neon } from "@neondatabase/serverless";
 import { getDmSettings, setDmSettings } from "@/lib/dm";
 import { updateItem } from "@/lib/premium";
 
@@ -24,10 +24,12 @@ export async function POST(request: Request) {
   if (!Number.isInteger(id)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
   if (b.action === "takedown" && b.targetId) {
-    if (b.target === "post") await takeDownPost(Number(b.targetId));
+    if (b.target === "post") {
+      if (process.env.DATABASE_URL) await neon(process.env.DATABASE_URL)`UPDATE creator_posts SET status='rejected' WHERE id=${Number(b.targetId)}`;
+    }
     else if (b.target === "premium") await updateItem(Number(b.targetId), { active: false });
     else if (b.target === "creator") {
-      await takeDownCreatorPosts(b.targetId);
+      if (process.env.DATABASE_URL) await neon(process.env.DATABASE_URL)`UPDATE creator_posts SET status='rejected' WHERE creator_wallet=${b.targetId} AND status<>'rejected'`;
       const dm = await getDmSettings(b.targetId);
       if (dm) await setDmSettings(b.targetId, false, dm.priceNomo ?? 0.01);
     }

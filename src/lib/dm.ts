@@ -13,8 +13,8 @@ function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
       const sql = db();
-      // Per-creator DM settings live on the creators table (marketplace.ts owns
-      // it; created here too in case DMs are touched before the marketplace).
+      // Per-creator DM settings live on the creators table. Existing
+      // conversations remain readable after selling features are removed.
       await sql`
         CREATE TABLE IF NOT EXISTS creators (
           wallet TEXT PRIMARY KEY,

@@ -23,13 +23,3 @@ async function spend(url: string, body: object): Promise<{ imageUrl?: string }> 
 export async function unlockPremium(item: { id: number }): Promise<void> {
   await spend("/api/premium/purchase", { itemId: item.id });
 }
-
-// Creator post: 80% to the creator's earnings, 20% platform.
-export async function buyCreatorPost(post: { id: number }): Promise<string | undefined> {
-  return (await spend("/api/marketplace/purchase", { postId: post.id })).imageUrl;
-}
-
-// DM bundle at the creator's per-message price, split the same way.
-export async function buyDmBundle(creatorWallet: string, messages: number): Promise<void> {
-  await spend("/api/dm/purchase", { creator: creatorWallet, messages });
-}

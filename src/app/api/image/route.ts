@@ -5,6 +5,7 @@ import { debitCredits, grantCredits, creditBalance } from "@/lib/credits";
 import { veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
+import { creatorPromptError } from "@/lib/creatorSafety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,6 +30,11 @@ export async function POST(request: Request) {
   if (!girl || !body.scene) {
     return NextResponse.json({ error: "Missing girlId or scene" }, { status: 400 });
   }
+  if (typeof body.scene !== "string" || body.scene.length > MAX_SCENE_LEN) {
+    return NextResponse.json({ error: `Scene must be ${MAX_SCENE_LEN} characters or fewer.` }, { status: 400 });
+  }
+  const safetyError = creatorPromptError(body.scene);
+  if (safetyError) return NextResponse.json({ error: safetyError }, { status: 400 });
 
   // Charge up front so concurrent requests can't overspend; refund on failure.
   if (!session.owner) {
@@ -45,7 +51,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const scene = body.scene.slice(0, MAX_SCENE_LEN);
+  const scene = body.scene.trim();
   const variant = Number.isFinite(body.variant) ? Number(body.variant) : 0;
   const prompt = `masterpiece, highly detailed, ${girl.scenePrompt}, mature adult woman proportions, ${scene}, explicit, nsfw, soft lighting, fantasy illustration`;
 

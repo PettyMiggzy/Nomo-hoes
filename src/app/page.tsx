@@ -138,6 +138,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     { label: "Meet the Girls", href: "#creators", icon: "search", active: true },
     { label: "My Messages", href: "/messages", icon: "chat" },
     { label: "The Girls", href: "/girls", icon: "user" },
+    { label: "Creator Studio", href: "/creator", icon: "image" },
     { label: "Subscriptions", href: "/credits", icon: "crown" },
     { label: "Security", href: "/security", icon: "shield" },
   ] as const;
@@ -218,6 +219,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               { label: "Home", href: "/" },
               { label: "The Girls", href: "/girls" },
               { label: "Private Chat", href: CHAT_HREF },
+              { label: "Creator Studio", href: "/creator" },
               { label: "VIP", href: "/credits" },
               { label: "$HO", href: "/token" },
             ].map((item, index) => (
@@ -258,6 +260,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               { label: "Home", href: "/" },
               { label: "The Girls", href: "/girls" },
               { label: "Private Chat", href: CHAT_HREF },
+              { label: "Creator Studio", href: "/creator" },
               { label: "VIP", href: "/credits" },
               { label: "$HO", href: "/token" },
             ].map((item) => (
@@ -675,6 +678,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-2 font-semibold text-neutral-300">
             <Link href="/girls" className="hover:text-[#f7dfa6]">The Girls</Link>
             <Link href="/messages" className="hover:text-[#f7dfa6]">Messages</Link>
+            <Link href="/creator" className="hover:text-[#f7dfa6]">Creator Studio</Link>
             <Link href="/security" className="hover:text-[#f7dfa6]">Security</Link>
             <Link href="/credits" className="hover:text-[#f7dfa6]">Credits</Link>
             <Link href="/token" className="hover:text-[#f7dfa6]">$HO Token</Link>

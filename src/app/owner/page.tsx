@@ -58,12 +58,6 @@ export default function OwnerLogin() {
             >
               Ad Review Queue
             </Link>
-            {false && <Link
-              href="/owner/marketplace"
-              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"
-            >
-              Marketplace Review Queue
-            </Link>}
             <Link
               href="/owner/premium"
               className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"

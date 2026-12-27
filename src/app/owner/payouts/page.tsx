@@ -128,9 +128,7 @@ export default function OwnerPayoutsPage() {
               </p>
               <p className="text-xs text-neutral-500">
                 Creator{" "}
-                <Link href={`/creators/${p.wallet}`} className="underline">
-                  {p.wallet}
-                </Link>{" "}
+                {p.wallet}{" "}
                 · requested {new Date(p.createdAt).toLocaleString()}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

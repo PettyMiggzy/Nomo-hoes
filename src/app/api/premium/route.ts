@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { activeItems, itemsForGirl, unlockedIds } from "@/lib/premium";
-import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 import { vipUntil } from "@/lib/credits";
 import { getGirl } from "@/data/girls";
 
 export const runtime = "nodejs";
 
 // Public list of premium items -- one girl's (?girl=id) or the whole
-// catalog for the marketplace. Only ever exposes the blurred teaser -- the
+// catalog. Only ever exposes the blurred teaser -- the
 // real media URL comes from /api/premium/:id, and only to whoever unlocked
 // it, active VIPs, or the owner.
 export async function GET(request: Request) {
@@ -20,7 +19,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     vip,
-    items: items.filter((i) => MARKETPLACE_ENABLED || Boolean(session?.owner) || vip || owned.has(i.id)).map((i) => ({
+    items: items.map((i) => ({
       id: i.id,
       girlId: i.girlId,
       girlName: getGirl(i.girlId)?.name ?? i.girlId,
