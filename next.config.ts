@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
       permanent: true,
     },
     {
+      source: "/ho-ho-ho",
+      destination: "/girls",
+      permanent: true,
+    },
+    {
+      source: "/ho-ho-ho/:path*",
+      destination: "/girls/:path*",
+      permanent: true,
+    },
+    {
       source: "/:path*",
       has: [{ type: "host", value: "www\\.hoez\\.online" }],
       destination: "https://hoez.online/:path*",

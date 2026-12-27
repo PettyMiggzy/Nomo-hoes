@@ -24,13 +24,13 @@ export const metadata: Metadata = {
     url: "https://hoez.online",
     siteName: "HOEZ.online",
     type: "website",
-    images: [{ url: "/hoez/og.png", width: 1200, height: 630, alt: "HOEZ.online 18+ AI Companions" }],
+    images: [{ url: "/hoez/og-v2.png", width: 1200, height: 630, alt: "HOEZ.online 18+ AI Companions" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "HOEZ.online — 18+ AI Companions",
     description: "Fictional AI companions. Chat free, then keep going with credits.",
-    images: [{ url: "/hoez/og.png", width: 1200, height: 630, alt: "HOEZ.online 18+ AI Companions" }],
+    images: [{ url: "/hoez/og-v2.png", width: 1200, height: 630, alt: "HOEZ.online 18+ AI Companions" }],
   },
 };
 

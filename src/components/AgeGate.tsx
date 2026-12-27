@@ -1,14 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { useAgeVerified } from "@/lib/ageGate";
 
 export default function AgeGate() {
   const { verified, confirm } = useAgeVerified();
-  const pathname = usePathname();
-
-  // The club page has its own door (ClubDoor), which shares this answer.
   if (verified) return null;
 
   const leave = () => {
