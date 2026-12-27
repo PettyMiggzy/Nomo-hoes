@@ -7,7 +7,7 @@ import { PRICING, splitSale } from "@/lib/pricing";
 import { neon } from "@neondatabase/serverless";
 import { creditBalance, grantCredits } from "@/lib/credits";
 import { chargeCreatorSale, earningsBalance, getPayout, rejectPayout, requestPayout } from "@/lib/earnings";
-import { guestOrderMatches } from "@/lib/guestOrders";
+import { guestOrderMatches, planEvmScan } from "@/lib/guestOrders";
 
 export const runtime = "nodejs";
 
@@ -57,6 +57,12 @@ export async function GET() {
   add("guest payment before order does not match", !guestOrderMatches(order, { ...matchingPayment, receivedAt: new Date("2025-12-31T23:59:59.000Z") }));
   add("late guest payment stays matchable during the seven-day reserve", guestOrderMatches(order, { ...matchingPayment, receivedAt: new Date("2026-01-02T02:00:00.000Z"), blockNumber: BigInt(200) }));
   add("guest payment from before the order block does not match", !guestOrderMatches(order, { ...matchingPayment, blockNumber: BigInt(100) }));
+  const firstScan = planEvmScan(BigInt(10000), BigInt(1000), null, null, BigInt(2000), 4);
+  const paymentAfterPreviousScan = BigInt(10001);
+  const nextScan = planEvmScan(BigInt(10005), BigInt(1000), firstScan.nextBackfillBlock, firstScan.floor, BigInt(2000), 4);
+  add("EVM payment made just after an earlier scan is in the next newest-block scan",
+    paymentAfterPreviousScan > firstScan.recent.to && paymentAfterPreviousScan >= nextScan.recent.from && paymentAfterPreviousScan <= nextScan.recent.to);
+  add("EVM older blocks backfill in four separate chunks", firstScan.backfill.length === 4 && firstScan.backfill.every((range, index) => index === 0 || range.to < firstScan.backfill[index - 1].from));
   const race = await Promise.all([claimTxs("credits", raced), claimTxs("guest_order", raced)]);
   add("two simultaneous checks credit one transaction at most once", race.filter(Boolean).length === 1);
   const walletFlowClaimed = await claimTxs("credits", walletFlowTx);

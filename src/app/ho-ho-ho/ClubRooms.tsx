@@ -262,11 +262,11 @@ export default function ClubRooms({
               </li>
               <li>
                 <b>10 messages</b>
-                <span>$5, coming soon</span>
+                <span>$5</span>
               </li>
               <li>
                 <b>100 messages</b>
-                <span>$50, coming soon</span>
+                <span>$50</span>
               </li>
             </ul>
           </div>
@@ -316,14 +316,10 @@ export default function ClubRooms({
               {failed === who.id && <p className={styles.typing}>She didn&apos;t catch that. Try sending it again.</p>}
               {gate?.kind === "guest" && (
                 <div className={styles.offer}>
-                  Those were your free messages for today. Come back tomorrow, or wait for the packs.
+                  Those were your free messages for today. Come back tomorrow, or top up credits to continue.
                   <div className={styles.go}>
-                    <button type="button" className={styles.btn} disabled>
-                      10 for $5, coming soon
-                    </button>
-                    <button type="button" className={`${styles.btn} ${styles.line}`} disabled>
-                      100 for $50, coming soon
-                    </button>
+                    <Link href="/credits" className={styles.btn}>10 messages for $5</Link>
+                    <Link href="/credits" className={`${styles.btn} ${styles.line}`}>100 messages for $50</Link>
                   </div>
                 </div>
               )}
