@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { randomUUID } from "node:crypto";
 import { getSession } from "@/lib/auth";
 import { getGirl } from "@/data/girls";
 import { allItems, createItem, premiumRevenue, updateItem, type PremiumKind } from "@/lib/premium";
 import { PRICING } from "@/lib/pricing";
 import { isCategory } from "@/lib/categories";
+import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -29,7 +31,9 @@ export async function GET() {
 // The teaser is a pre-blurred still made before upload; it's the only thing
 // non-buyers ever see.
 export async function POST(request: Request) {
+  if (!MARKETPLACE_ENABLED) return NextResponse.json({ error: "Marketplace uploads are paused." }, { status: 503 });
   if (!(await requireOwner())) return NextResponse.json({ error: "Owner only" }, { status: 403 });
+  if (!objectStorageReady()) return NextResponse.json({ error: "Uploads are unavailable right now." }, { status: 503 });
 
   const form = await request.formData();
   const girl = getGirl(String(form.get("girlId") ?? ""));
@@ -52,11 +56,14 @@ export async function POST(request: Request) {
   const price = Number.isFinite(priceIn) && priceIn > 0 ? priceIn : kind === "photo" ? PRICING.premiumPhotoPrice : PRICING.premiumClipPrice;
 
   const ext = (f: File) => f.type.split("/")[1];
-  const [mediaBlob, teaserBlob] = await Promise.all([
-    put(`premium/${girl.id}-${kind}.${ext(media)}`, media, { access: "public", addRandomSuffix: true, contentType: media.type }),
-    put(`premium-teasers/${girl.id}.${ext(teaser)}`, teaser, { access: "public", addRandomSuffix: true, contentType: teaser.type }),
+  const mediaKey = `premium/${girl.id}-${randomUUID()}.${ext(media)}`;
+  const teaserId = randomUUID();
+  const teaserKey = `premium-teasers/${teaserId}.${ext(teaser)}`;
+  await Promise.all([
+    putPrivateObject(mediaKey, Buffer.from(await media.arrayBuffer()), media.type),
+    putPrivateObject(teaserKey, Buffer.from(await teaser.arrayBuffer()), teaser.type),
   ]);
-  const item = await createItem(girl.id, kind, title, category, mediaBlob.url, teaserBlob.url, price);
+  const item = await createItem(girl.id, kind, title, category, `neon:${mediaKey}`, `/api/storage/teaser/premium/${teaserId}.${ext(teaser)}`, price);
   return NextResponse.json({ item });
 }
 

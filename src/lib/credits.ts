@@ -18,6 +18,64 @@ const addr = normalizeWallet;
 // tracked under the existing '_all' bucket.
 const ALL_GIRLS = "_all";
 
+let chatSchemaReady: Promise<void> | null = null;
+async function ensureChatReservations() {
+  if (!chatSchemaReady) chatSchemaReady = (async () => {
+    await db()`CREATE TABLE IF NOT EXISTS chat_message_reservations (
+      id TEXT PRIMARY KEY, wallet TEXT NOT NULL, charged BOOLEAN NOT NULL, refunded BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+    await db()`CREATE OR REPLACE FUNCTION reserve_chat_message(p_id TEXT,p_wallet TEXT,p_girl TEXT,p_free INT,p_batch INT,p_price NUMERIC)
+      RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+      DECLARE used_count INT; should_charge BOOLEAN;
+      BEGIN
+        PERFORM pg_advisory_xact_lock(hashtext(p_wallet));
+        SELECT CASE WHEN window_start < now() - interval '24 hours' THEN 0 ELSE messages_used END
+          INTO used_count FROM message_usage WHERE wallet=p_wallet AND gnome_id='_all';
+        used_count := COALESCE(used_count,0);
+        should_charge := used_count >= p_free AND (used_count-p_free) % p_batch = 0;
+        IF should_charge THEN
+          UPDATE credit_balances SET balance=balance-p_price,updated_at=now() WHERE wallet=p_wallet AND balance>=p_price;
+          IF NOT FOUND THEN RETURN false; END IF;
+          INSERT INTO credit_ledger(wallet,delta,reason) VALUES(p_wallet,-p_price,'chat:'||p_girl);
+        END IF;
+        INSERT INTO message_usage(wallet,gnome_id,window_start,messages_used) VALUES(p_wallet,'_all',now(),1)
+          ON CONFLICT(wallet,gnome_id) DO UPDATE SET
+          messages_used=CASE WHEN message_usage.window_start < now()-interval '24 hours' THEN 1 ELSE message_usage.messages_used+1 END,
+          window_start=CASE WHEN message_usage.window_start < now()-interval '24 hours' THEN now() ELSE message_usage.window_start END;
+        INSERT INTO chat_message_reservations(id,wallet,charged) VALUES(p_id,p_wallet,should_charge);
+        RETURN true;
+      END $$`;
+    await db()`CREATE OR REPLACE FUNCTION refund_chat_message(p_id TEXT,p_price NUMERIC)
+      RETURNS VOID LANGUAGE plpgsql AS $$
+      DECLARE r chat_message_reservations%ROWTYPE;
+      BEGIN
+        SELECT * INTO r FROM chat_message_reservations WHERE id=p_id FOR UPDATE;
+        IF NOT FOUND OR r.refunded THEN RETURN; END IF;
+        PERFORM pg_advisory_xact_lock(hashtext(r.wallet));
+        UPDATE chat_message_reservations SET refunded=true WHERE id=p_id;
+        UPDATE message_usage SET messages_used=GREATEST(messages_used-1,0) WHERE wallet=r.wallet AND gnome_id='_all';
+        IF r.charged THEN
+          INSERT INTO credit_balances(wallet,balance) VALUES(r.wallet,p_price)
+            ON CONFLICT(wallet) DO UPDATE SET balance=credit_balances.balance+EXCLUDED.balance,updated_at=now();
+          INSERT INTO credit_ledger(wallet,delta,reason) VALUES(r.wallet,p_price,'refund:chat');
+        END IF;
+      END $$`;
+  })().catch((error) => { chatSchemaReady = null; throw error; });
+  return chatSchemaReady;
+}
+
+export async function reserveChatMessage(wallet: string, girlId: string, free: number, id: string): Promise<boolean> {
+  await ensureChatReservations();
+  const rows = await db()`SELECT reserve_chat_message(${id},${addr(wallet)},${girlId},${free},${MESSAGES_PER_BATCH},${CREDITS_PER_BATCH}) AS ok`;
+  return rows[0]?.ok === true;
+}
+
+export async function refundChatMessage(id: string): Promise<void> {
+  await ensureChatReservations();
+  await db()`SELECT refund_chat_message(${id},${CREDITS_PER_BATCH})`;
+}
+
+export async function chatFreeLimit(wallet: string): Promise<number> { return freeLimit(wallet); }
+
 export async function creditBalance(wallet: string): Promise<number> {
   const rows = await db()`SELECT balance FROM credit_balances WHERE wallet = ${addr(wallet)}`;
   return rows.length ? Number(rows[0].balance) : 0;

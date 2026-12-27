@@ -3,12 +3,14 @@ import { getSession } from "@/lib/auth";
 import { getItem, hasUnlocked, recordUnlock } from "@/lib/premium";
 import { vipUntil } from "@/lib/credits";
 import { chargeHouseSale, creditRef } from "@/lib/earnings";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 
 // Body: { itemId } -- spends the item's price in credits (house content, so
 // it all stays in the pool) and unlocks it.
 export async function POST(request: Request) {
+  if (!MARKETPLACE_ENABLED) return NextResponse.json({ error: "Marketplace purchases are paused." }, { status: 503 });
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Connect a wallet first" }, { status: 401 });
 

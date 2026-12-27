@@ -16,11 +16,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!Number.isInteger(itemId)) return NextResponse.json({ error: "Invalid id" }, { status: 400 });
 
   const item = await getItem(itemId);
-  if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!item || (!session.owner && !item.active)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const allowed =
     session.owner || (await hasUnlocked(itemId, session.wallet)) || Boolean(await vipUntil(session.wallet));
   if (!allowed) {
     return NextResponse.json({ error: "Unlock this to view it" }, { status: 403 });
   }
-  return NextResponse.json({ mediaUrl: item.mediaUrl, kind: item.kind });
+  return NextResponse.json({ mediaUrl: item.mediaUrl.startsWith("neon:") ? `/api/premium/${itemId}/file` : item.mediaUrl, kind: item.kind });
 }

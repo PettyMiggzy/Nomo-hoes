@@ -550,7 +550,7 @@ export default function CreditsPage() {
                 )}
               </div>
               <p className="text-sm text-neutral-300">
-                {p.vipFreeMessages} free messages a day across every girl, every premium photo &amp; clip and every marketplace post unlocked, plus a VIP badge, for {p.vipDays} days.
+                {p.vipFreeMessages} free messages a day across every girl, plus access to premium photos and clips and a VIP badge, for {p.vipDays} days.
                 Buying again adds {p.vipDays} more days.
               </p>
               <button

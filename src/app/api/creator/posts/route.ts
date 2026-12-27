@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
+import { randomUUID } from "node:crypto";
 import { getSession } from "@/lib/auth";
 import { getGirl } from "@/data/girls";
 import { getCreator, createPendingPost } from "@/lib/marketplace";
@@ -10,6 +10,8 @@ import { logUsage } from "@/lib/usage";
 import { makeTeaser } from "@/lib/teaser";
 import { isCategory } from "@/lib/categories";
 import { isGuestWallet, normalizeWallet } from "@/lib/address";
+import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -24,6 +26,9 @@ const GENERATE_COST = PRICING.creditsPerImage;
 // ever returns the blob URL publicly -- only /api/marketplace/posts/:id/image
 // does, and only to a verified buyer, the creator, or the owner.
 export async function POST(request: Request) {
+  if (!MARKETPLACE_ENABLED) return NextResponse.json({ error: "Marketplace submissions are paused." }, { status: 503 });
+  if (!process.env.OWNER_PASSWORD || process.env.OWNER_PASSWORD.length < 16) return NextResponse.json({ error: "Creator submissions are unavailable." }, { status: 503 });
+  if (!objectStorageReady()) return NextResponse.json({ error: "Uploads are unavailable right now." }, { status: 503 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (session.owner) return NextResponse.json({ error: "Owner accounts can't sell content" }, { status: 400 });
@@ -65,19 +70,11 @@ export async function POST(request: Request) {
     const image = await veniceGenerateImage(prompt, girl.seed + Math.floor(Math.random() * 100000));
     await logUsage(session.wallet, "image", true, IMAGE_COST_USD);
 
-    const blob = await put(`creator-posts/${normalizeWallet(session.wallet)}-${Date.now()}.webp`, image, {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: "image/webp",
-    });
-
-    const teaser = await put(`creator-teasers/${girl.id}.jpg`, await makeTeaser(image), {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: "image/jpeg",
-    });
-
-    const post = await createPendingPost(session.wallet, girl.id, title, category, scene, blob.url, teaser.url, price);
+    const key = `creator-posts/${normalizeWallet(session.wallet)}-${randomUUID()}.webp`;
+    const teaserId = randomUUID();
+    await putPrivateObject(key, Buffer.from(image), "image/webp");
+    await putPrivateObject(`creator-teasers/${teaserId}.jpg`, await makeTeaser(image), "image/jpeg");
+    const post = await createPendingPost(session.wallet, girl.id, title, category, scene, `neon:${key}`, `/api/storage/teaser/creator/${teaserId}`, price);
     return NextResponse.json({ post: { ...post, imageUrl: undefined } });
   } catch (e) {
     console.error("creator post generation error", e);

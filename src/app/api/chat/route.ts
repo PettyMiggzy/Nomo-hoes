@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { AI_HONESTY, getGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import {
-  canSendMessage,
-  recordMessage,
+  chatFreeLimit,
+  reserveChatMessage,
+  refundChatMessage,
   usageStats,
   consumeGuestMessage,
   refundGuestMessage,
@@ -14,6 +16,7 @@ import { veniceChat, veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING, fmt } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { signVoiceReply } from "@/lib/voice";
+import { consumeGuestRateLimit } from "@/lib/guestAuth";
 
 export const runtime = "nodejs";
 
@@ -83,6 +86,7 @@ export async function POST(request: Request) {
 
   if (!session) {
     const ip = clientIp(request);
+    if (!(await consumeGuestRateLimit("free-chat", ip, 12, 1))) return NextResponse.json({ error: "Too many messages. Try again shortly." }, { status: 429 });
     const remaining = await consumeGuestMessage(ip);
     if (remaining < 0) {
       return NextResponse.json({ error: "guest_limit" }, { status: 403 });
@@ -101,19 +105,23 @@ export async function POST(request: Request) {
   }
 
   let wasFree = true;
+  const reservationId = randomUUID();
   if (!session.owner) {
-    const gate = await canSendMessage(session.wallet);
-    if (!gate.ok) {
+    const before = await usageStats(session.wallet);
+    wasFree = before.freeMessagesRemaining > 0;
+    if (wasFree && !(await consumeGuestRateLimit("free-chat", clientIp(request), 12, 1))) {
+      return NextResponse.json({ error: "Too many free messages. Try again shortly." }, { status: 429 });
+    }
+    if (!(await reserveChatMessage(session.wallet, girl.id, await chatFreeLimit(session.wallet), reservationId))) {
       return NextResponse.json(
         {
           error: "insufficient_credits",
-          details: gate.reason,
+          details: "Free messages used up. Add credits to continue.",
           stats: await usageStats(session.wallet),
         },
         { status: 403 },
       );
     }
-    wasFree = (await usageStats(session.wallet)).freeMessagesRemaining > 0;
   }
 
   let reply: string, costUsd: number;
@@ -121,14 +129,13 @@ export async function POST(request: Request) {
     ({ reply, costUsd } = await veniceChat(persona, trimmed));
   } catch (e) {
     console.error("Venice chat error", e);
+    if (!session.owner) await refundChatMessage(reservationId);
     return NextResponse.json({ reply: `${girl.name} got distracted. Try again in a sec.` });
   }
 
   await logUsage(session.wallet, "chat", !wasFree && !session.owner, costUsd);
 
   if (session.owner) return NextResponse.json({ reply, voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
-
-  await recordMessage(session.wallet, girl.id);
 
   // Charge first so parallel messages can't overspend; refund if no picture came out.
   let image: string | null = null;

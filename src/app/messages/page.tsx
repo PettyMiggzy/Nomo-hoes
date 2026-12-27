@@ -63,8 +63,8 @@ export default function MessagesPage() {
           HOEZ.online
         </Link>
         <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
-        <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
-          Marketplace
+        <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+          The Girls
         </Link>
       </nav>
 
@@ -131,8 +131,8 @@ export default function MessagesPage() {
                     {tab === "fan" ? (
                       <>
                         No chats yet. Find a creator on the{" "}
-                        <Link href="/marketplace" className="text-[#f7dfa6] underline">
-                          marketplace
+                        <Link href="/girls" className="text-[#f7dfa6] underline">
+                          girls
                         </Link>
                         .
                       </>

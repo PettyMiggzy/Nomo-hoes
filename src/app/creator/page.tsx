@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import { GIRLS } from "@/data/girls";
 import { CATEGORIES } from "@/lib/categories";
@@ -138,8 +139,8 @@ export default function CreatorPage() {
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
-        <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
-          ← Marketplace
+        <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+          ← The Girls
         </Link>
       </nav>
 
@@ -150,7 +151,7 @@ export default function CreatorPage() {
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Your Content, Your Business</h1>
           <p className="mx-auto mt-3 max-w-md text-balance text-sm text-neutral-400">
-            Create AI girl scenes, sell paid DMs, set your prices — you keep {pricing ? 100 - pricing.platformCutBps / 100 : "most"}% of
+            Set up your profile and paid DMs — you keep {pricing ? 100 - pricing.platformCutBps / 100 : "most"}% of
             every sale, cashed out 1:1 in USDG.
           </p>
         </div>
@@ -245,6 +246,7 @@ export default function CreatorPage() {
               />
             )}
 
+            {MARKETPLACE_ENABLED && <>
             <section className="flex w-full flex-col gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-5 text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-amber-300">New post</p>
               <select
@@ -337,6 +339,7 @@ export default function CreatorPage() {
               ))}
               {posts.length === 0 && <p className="text-sm text-neutral-500">No posts yet.</p>}
             </section>
+            </>}
           </>
         )}
       </main>

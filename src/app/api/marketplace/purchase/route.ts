@@ -4,12 +4,14 @@ import { getPost, recordPurchase, hasPurchased } from "@/lib/marketplace";
 import { chargeCreatorSale, creditRef } from "@/lib/earnings";
 import { splitSale } from "@/lib/pricing";
 import { normalizeWallet } from "@/lib/address";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 
 // Body: { postId } -- spends the post's price in credits: the creator's cut
 // (80%) goes to their cash-out balance, the platform's cut stays in the pool.
 export async function POST(request: Request) {
+  if (!MARKETPLACE_ENABLED) return NextResponse.json({ error: "Marketplace purchases are paused." }, { status: 503 });
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Connect a wallet first" }, { status: 401 });
 

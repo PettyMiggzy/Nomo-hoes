@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   redirects: () => [
+    { source: "/marketplace", destination: "/girls", permanent: false },
     {
       source: "/gnomes",
       destination: "/girls",

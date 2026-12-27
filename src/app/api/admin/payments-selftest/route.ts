@@ -7,7 +7,7 @@ import { PRICING, splitSale } from "@/lib/pricing";
 import { neon } from "@neondatabase/serverless";
 import { creditBalance, grantCredits } from "@/lib/credits";
 import { chargeCreatorSale, earningsBalance, getPayout, rejectPayout, requestPayout } from "@/lib/earnings";
-import { guestOrderMatches, planEvmScan } from "@/lib/guestOrders";
+import { guestOrderMatches, planEvmScan, planForwardEvmScan } from "@/lib/guestOrders";
 
 export const runtime = "nodejs";
 
@@ -63,6 +63,11 @@ export async function GET() {
   add("EVM payment made just after an earlier scan is in the next newest-block scan",
     paymentAfterPreviousScan > firstScan.recent.to && paymentAfterPreviousScan >= nextScan.recent.from && paymentAfterPreviousScan <= nextScan.recent.to);
   add("EVM older blocks backfill in four separate chunks", firstScan.backfill.length === 4 && firstScan.backfill.every((range, index) => index === 0 || range.to < firstScan.backfill[index - 1].from));
+  const initialRanges = planForwardEvmScan(BigInt(10000), BigInt(9000), null, BigInt(2000));
+  const afterLongPause = planForwardEvmScan(BigInt(18000), BigInt(9000), initialRanges.at(-1)?.to ?? null, BigInt(2000));
+  add("EVM order, scan, payment, long pause, scan covers the payment block",
+    initialRanges.at(-1)?.to === BigInt(10000) && afterLongPause.some(({ from, to }) => from <= BigInt(12000) && to >= BigInt(12000)) &&
+    afterLongPause.at(-1)?.to === BigInt(18000));
   const race = await Promise.all([claimTxs("credits", raced), claimTxs("guest_order", raced)]);
   add("two simultaneous checks credit one transaction at most once", race.filter(Boolean).length === 1);
   const walletFlowClaimed = await claimTxs("credits", walletFlowTx);

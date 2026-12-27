@@ -19,6 +19,7 @@ export async function GET() {
 // Body: { mediaId, linkUrl? } where mediaId is an upload owned by this wallet.
 // Spends AD_PRICE_CREDITS credits and submits the ad for owner review.
 export async function POST(request: Request) {
+  if (!process.env.OWNER_PASSWORD || process.env.OWNER_PASSWORD.length < 16) return NextResponse.json({ error: "Ad submissions are unavailable." }, { status: 503 });
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (session.owner) {

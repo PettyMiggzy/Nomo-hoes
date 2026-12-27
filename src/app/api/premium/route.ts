@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { activeItems, itemsForGirl, unlockedIds } from "@/lib/premium";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 import { vipUntil } from "@/lib/credits";
 import { getGirl } from "@/data/girls";
 
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     vip,
-    items: items.map((i) => ({
+    items: items.filter((i) => MARKETPLACE_ENABLED || Boolean(session?.owner) || vip || owned.has(i.id)).map((i) => ({
       id: i.id,
       girlId: i.girlId,
       girlName: getGirl(i.girlId)?.name ?? i.girlId,

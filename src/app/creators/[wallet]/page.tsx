@@ -8,7 +8,8 @@ import { categoryLabel } from "@/lib/categories";
 import { buyDmBundle, NeedCredits } from "@/lib/unlockClient";
 import { usd } from "@/lib/money";
 import ReportButton from "@/components/ReportButton";
-import { normalizeWallet } from "@/lib/address";
+import { isGuestWallet, normalizeWallet } from "@/lib/address";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 type Profile = {
   creator: { wallet: `0x${string}`; displayName: string; bio: string | null; avatarUrl: string | null };
@@ -78,8 +79,8 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
           <Link href="/messages" className="text-sm font-semibold text-pink-400 hover:text-pink-300">
             Messages
           </Link>
-          <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
-            ← Marketplace
+          <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+            ← The Girls
           </Link>
         </div>
       </nav>
@@ -119,6 +120,8 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
                 </div>
               ) : session.owner ? (
                 <p className="mt-4 text-xs text-neutral-500">Sign in with a wallet to message creators.</p>
+              ) : isGuestWallet(session.wallet) ? (
+                <p className="mt-4 text-xs text-neutral-500">Connect a wallet to buy messages from creators.</p>
               ) : (
                 <>
                   {left > 0 && (
@@ -161,7 +164,7 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
           )}
         </section>
 
-        {posts.length > 0 && (
+        {MARKETPLACE_ENABLED && posts.length > 0 && (
           <section className="mt-10 w-full text-left">
             <h2 className="mb-3 text-xl font-black">Posts</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

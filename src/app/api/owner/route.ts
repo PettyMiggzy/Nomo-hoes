@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { consumeGuestRateLimit, requestClientIp } from "@/lib/guestAuth";
 import {
   checkOwnerPassword,
   signSession,
@@ -10,6 +11,7 @@ import {
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (!(await consumeGuestRateLimit("owner-login", requestClientIp(request), 10, 60))) return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
   let body: { password?: string };
   try {
     body = await request.json();

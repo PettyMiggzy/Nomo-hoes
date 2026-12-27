@@ -4,6 +4,7 @@ import { getGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { vipUntil } from "@/lib/credits";
 import { normalizeWallet } from "@/lib/address";
+import { MARKETPLACE_ENABLED } from "@/lib/marketplaceAvailability";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,7 @@ export const runtime = "nodejs";
 // is public; the paid image is only ever served by
 // /api/marketplace/posts/:id/image, to buyers, VIPs, the creator and the owner.
 export async function GET() {
+  if (!MARKETPLACE_ENABLED) return NextResponse.json({ vip: false, listings: [] });
   const [listings, session] = await Promise.all([activeListings(), getSession()]);
   const wallet = session && !session.owner ? normalizeWallet(session.wallet) : null;
   const [bought, vip] = wallet

@@ -135,12 +135,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const [, weekender, highRoller] = PRICING.packs;
 
   const sideLinks = [
-    { label: "Discover Creators", href: "#creators", icon: "search", active: true },
+    { label: "Meet the Girls", href: "#creators", icon: "search", active: true },
     { label: "My Messages", href: "/messages", icon: "chat" },
     { label: "The Girls", href: "/girls", icon: "user" },
-    { label: "Marketplace", href: "/marketplace", icon: "bag" },
     { label: "Subscriptions", href: "/credits", icon: "crown" },
-    { label: "Creator Profile", href: "/creator", icon: "image" },
     { label: "Security", href: "/security", icon: "shield" },
   ] as const;
 
@@ -200,13 +198,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     { icon: "user", label: "Portraits", count: GIRLS.length, href: "/girls" },
     { icon: "image", label: "Teasers", count: GIRLS.length * 2, href: CHAT_HREF },
     { icon: "lock", label: "Gallery", count: GIRLS.length * 3, href: CHAT_HREF },
-    { icon: "bag", label: "Marketplace", count: null, href: "/marketplace" },
   ] as const;
 
   const actions = [
     { icon: "chat", label: "Messages", href: "/messages" },
     { icon: "wallet", label: "Top Up", href: "/credits" },
-    { icon: "image", label: "Add Content", href: "/creator" },
     { icon: "gift", label: "Advertise", href: "/advertise" },
   ] as const;
 
@@ -307,7 +303,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   className={"inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm sm:px-6 sm:text-base " + GOLD_BUTTON}
                 >
                   <Icon name="search" className="h-5 w-5" />
-                  Discover Creators
+                  Meet the Girls
                 </Link>
                 <Link
                   href="/girls"
@@ -379,7 +375,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 <span>
                   <b className="block text-sm">New here? Get {PRICING.guestFreeMessages} free messages</b>
                   <span className="mt-1 block text-xs leading-relaxed text-neutral-400">
-                    Start a conversation and discover the creators.
+                    Start a conversation with the AI companions.
                   </span>
                 </span>
               </Link>
@@ -394,11 +390,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d8ab5f]">Find your connection</p>
                     <h2 id="creators-heading" className="mt-1 flex items-center gap-2 text-2xl font-bold sm:text-3xl">
                       <span aria-hidden="true" className="text-[#f7dfa6]">&star;</span>
-                      Featured Creators
+                      Featured AI Companions
                     </h2>
                   </div>
                   <Link href="/girls" className="text-sm font-semibold text-neutral-300 transition hover:text-[#f7dfa6]">
-                    View all creators &rarr;
+                    View all girls &rarr;
                   </Link>
                 </div>
                 {creators.length === 0 ? (
@@ -482,7 +478,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       <Icon name="search" className="h-4 w-4" />
                     </span>
                     <div>
-                      <h2 className="font-bold">Find Creators</h2>
+                      <h2 className="font-bold">Find Girls</h2>
                       <p className="text-xs text-neutral-500">Search and refine your picks</p>
                     </div>
                   </div>
@@ -678,7 +674,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center gap-4 text-center text-xs text-neutral-500">
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-2 font-semibold text-neutral-300">
             <Link href="/girls" className="hover:text-[#f7dfa6]">The Girls</Link>
-            <Link href="/marketplace" className="hover:text-[#f7dfa6]">Marketplace</Link>
             <Link href="/messages" className="hover:text-[#f7dfa6]">Messages</Link>
             <Link href="/security" className="hover:text-[#f7dfa6]">Security</Link>
             <Link href="/credits" className="hover:text-[#f7dfa6]">Credits</Link>

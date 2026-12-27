@@ -233,6 +233,17 @@ async function findScanFloor(chain: Chain, asset: PaymentAsset, recentFloor: big
 
 type EvmBlockRange = { from: bigint; to: bigint };
 
+export function planForwardEvmScan(finalized: bigint, floor: bigint, lastBlock: bigint | null, span = SCAN_BLOCK_SPAN): EvmBlockRange[] {
+  const ranges: EvmBlockRange[] = [];
+  let from = lastBlock === null ? floor : lastBlock + BigInt(1) > floor ? lastBlock + BigInt(1) : floor;
+  while (from <= finalized) {
+    const to = from + span - BigInt(1) < finalized ? from + span - BigInt(1) : finalized;
+    ranges.push({ from, to });
+    from = to + BigInt(1);
+  }
+  return ranges;
+}
+
 export function planEvmScan(
   finalized: bigint,
   floor: bigint,
@@ -305,26 +316,20 @@ async function scanEvm(asset: PaymentAsset): Promise<Incoming[]> {
   const finalized = latest - minConfirmations + BigInt(1);
   const recentFloor = finalized >= SCAN_BLOCK_SPAN ? finalized - SCAN_BLOCK_SPAN + BigInt(1) : BigInt(0);
   const floor = await findScanFloor("evm", asset, recentFloor);
-  const state = await db()`SELECT backfill_block,backfill_floor,checked_at FROM guest_order_scan_state WHERE chain='evm' AND asset=${asset} LIMIT 1`;
+  const state = await db()`SELECT last_block,checked_at FROM guest_order_scan_state WHERE chain='evm' AND asset=${asset} LIMIT 1`;
   if (state.length && Date.now() - new Date(String(state[0].checked_at)).getTime() < SCAN_CACHE_MS) return [];
-  const savedBackfill = state[0]?.backfill_block === null || state[0]?.backfill_block === undefined
-    ? null
-    : BigInt(String(state[0].backfill_block));
-  const previousFloor = state[0]?.backfill_floor === null || state[0]?.backfill_floor === undefined
-    ? null
-    : BigInt(String(state[0].backfill_floor));
-  const plan = planEvmScan(finalized, floor, savedBackfill, previousFloor);
+  const lastBlock = state[0]?.last_block === null || state[0]?.last_block === undefined ? null : BigInt(String(state[0].last_block));
+  const ranges = planForwardEvmScan(finalized, floor, lastBlock);
   const blockTimes = new Map<string, Date>();
-  const newest = await scanEvmRange(asset, config.token, config.treasury, plan.recent, blockTimes);
-  const backfilled: Incoming[] = [];
-  for (const range of plan.backfill) {
-    backfilled.push(...await scanEvmRange(asset, config.token, config.treasury, range, blockTimes));
+  const incoming: Incoming[] = [];
+  for (const range of ranges) {
+    const found = await scanEvmRange(asset, config.token, config.treasury, range, blockTimes);
+    await storeIncoming(found);
+    incoming.push(...found);
+    await db()`INSERT INTO guest_order_scan_state(chain,asset,last_block,checked_at)
+      VALUES('evm',${asset},${range.to.toString()},now()) ON CONFLICT(chain,asset) DO UPDATE
+      SET last_block=GREATEST(COALESCE(guest_order_scan_state.last_block,0),EXCLUDED.last_block),checked_at=now()`;
   }
-  const incoming = [...new Map([...newest, ...backfilled].map((payment) => [payment.transactionId, payment])).values()];
-  await storeIncoming(incoming);
-  await db()`INSERT INTO guest_order_scan_state(chain,asset,last_block,checked_at,backfill_block,backfill_floor)
-    VALUES('evm',${asset},NULL,now(),${plan.nextBackfillBlock.toString()},${floor.toString()}) ON CONFLICT(chain,asset) DO UPDATE
-    SET last_block=NULL,checked_at=now(),backfill_block=EXCLUDED.backfill_block,backfill_floor=EXCLUDED.backfill_floor`;
   return incoming;
 }
 

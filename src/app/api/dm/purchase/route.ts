@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isWalletAddress, normalizeWallet } from "@/lib/address";
+import { isGuestWallet, isWalletAddress, normalizeWallet } from "@/lib/address";
 import { getSession } from "@/lib/auth";
 import { getDmSettings, recordBundle } from "@/lib/dm";
 import { chargeCreatorSale, creditRef } from "@/lib/earnings";
@@ -13,6 +13,7 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 });
+  if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Connect a wallet to buy DM bundles." }, { status: 403 });
 
   const body = (await request.json().catch(() => ({}))) as { creator?: string; messages?: number };
   const creator = body.creator;

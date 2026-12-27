@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { isGuestWallet } from "@/lib/address";
 
 type Msg = { id: number; fromCreator: boolean; body: string; createdAt: string };
 
@@ -116,7 +117,9 @@ export default function DmChat({
         })}
         <div ref={bottom} />
       </div>
-      {outOfMessages ? (
+      {outOfMessages && isGuestWallet(fan) ? (
+        <p className="border-t border-white/10 p-4 text-center text-sm text-neutral-400">Connect a wallet to buy more messages.</p>
+      ) : outOfMessages ? (
         <div className="border-t border-white/10 p-4 text-center">
           <Link
             href={`/creators/${creator}`}
