@@ -7,6 +7,7 @@ import { CATEGORIES, categoryLabel } from "@/lib/categories";
 import { buyCreatorPost, NeedCredits, unlockPremium } from "@/lib/unlockClient";
 import { usd } from "@/lib/money";
 import ReportButton from "@/components/ReportButton";
+import MarketplaceBrowse from "@/components/MarketplaceBrowse";
 
 // One grid mixes the house's own premium content with creator posts.
 type Entry = {
@@ -24,7 +25,7 @@ type Entry = {
   unlocked: boolean;
   creatorName: string;
   creatorAvatar: string | null;
-  creatorWallet?: `0x${string}`;
+  creatorWallet?: string;
 };
 
 type PremiumRow = {
@@ -49,7 +50,7 @@ type ListingRow = {
   girlName: string;
   creatorName: string;
   creatorAvatar: string | null;
-  creatorWallet: `0x${string}`;
+  creatorWallet: string;
   teaserUrl: string | null;
   priceNomo: number;
   createdAt: string;
@@ -247,6 +248,7 @@ export default function MarketplacePage() {
           <Link href="/creator" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">
             Become a Creator
           </Link>
+          <Link href="/library" className="text-sm font-semibold text-amber-200 hover:text-amber-100">Library</Link>
           <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
             ← All Girls
           </Link>
@@ -288,6 +290,8 @@ export default function MarketplacePage() {
             </p>
           )}
         </div>
+
+        <MarketplaceBrowse initialSession={session} />
 
         <div className="mt-8 flex flex-col gap-6 lg:flex-row">
           <aside className="lg:w-56 lg:shrink-0">

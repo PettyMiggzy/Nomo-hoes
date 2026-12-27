@@ -2,8 +2,9 @@ import { createPublicClient, http, defineChain, verifyMessage } from "viem";
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
-import { base58Decode, chainOf, normalizeWallet } from "@/lib/address";
+import { base58Decode, chainOf, isGuestWallet, normalizeWallet } from "@/lib/address";
 import { loginMessage } from "@/lib/nonce";
+import { SESSION_MAX_AGE_SECONDS } from "@/lib/sessionPolicy";
 
 export const SESSION_COOKIE = "nomo_session";
 export const OWNER_WALLET = "owner";
@@ -55,7 +56,7 @@ function jwtSecret(): string {
 export type Session = { wallet: string; owner: boolean };
 
 export function signSession(wallet: string, owner = false): string {
-  return jwt.sign({ wallet: normalizeWallet(wallet), owner }, jwtSecret(), { expiresIn: "24h" });
+  return jwt.sign({ wallet: normalizeWallet(wallet), owner }, jwtSecret(), { expiresIn: SESSION_MAX_AGE_SECONDS });
 }
 
 export async function getSession(): Promise<Session | null> {
@@ -64,6 +65,10 @@ export async function getSession(): Promise<Session | null> {
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, jwtSecret()) as { wallet: string; owner?: boolean };
+    if (isGuestWallet(decoded.wallet)) {
+      const { guestUpgradeTarget } = await import("@/lib/guestAuth");
+      if (await guestUpgradeTarget(decoded.wallet)) return null;
+    }
     return { wallet: decoded.wallet, owner: decoded.owner === true };
   } catch {
     return null;
@@ -83,6 +88,6 @@ export const sessionCookieOptions = {
   httpOnly: true,
   secure: true,
   sameSite: "lax" as const,
-  maxAge: 60 * 60 * 24,
+  maxAge: SESSION_MAX_AGE_SECONDS,
   path: "/",
 };

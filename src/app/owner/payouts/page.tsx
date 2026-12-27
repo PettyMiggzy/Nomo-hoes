@@ -80,6 +80,7 @@ export default function OwnerPayoutsPage() {
             ← Owner
           </Link>
         </div>
+        <p className="mb-5 text-sm text-neutral-400">Review requests during the week. Verify and mark USDG payouts paid on Fridays (UTC).</p>
         {error && <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>}
 
         {pool && (

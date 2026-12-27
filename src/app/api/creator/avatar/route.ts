@@ -5,6 +5,7 @@ import { isGuestWallet } from "@/lib/address";
 import { getCreator, setCreatorAvatar } from "@/lib/marketplace";
 import { makeAvatar } from "@/lib/teaser";
 import { normalizeWallet } from "@/lib/address";
+import { isApprovedCreator } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 });
   if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't use creator features" }, { status: 403 });
-  if (!(await getCreator(session.wallet))) return NextResponse.json({ error: "Create your creator profile first" }, { status: 400 });
+  if (!(await getCreator(session.wallet)) || !(await isApprovedCreator(session.wallet))) return NextResponse.json({ error: "Creator approval required" }, { status: 403 });
 
   const file = (await request.formData()).get("avatar");
   if (!(file instanceof File) || !file.type.startsWith("image/")) {

@@ -16,7 +16,7 @@ export default function ReportButton({
   targetId,
   className = "",
 }: {
-  target: "post" | "premium" | "creator";
+  target: "post" | "premium" | "creator" | "listing";
   targetId: string | number;
   className?: string;
 }) {
@@ -24,15 +24,16 @@ export default function ReportButton({
   const [reason, setReason] = useState(REASONS[0].id);
   const [details, setDetails] = useState("");
   const [done, setDone] = useState(false);
+  const [error, setError] = useState(false);
 
   const send = async () => {
-    await fetch("/api/reports", {
+    const response = await fetch("/api/reports", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ target, targetId, reason, details }),
-    }).catch(() => {});
-    setDone(true);
-    setTimeout(() => setOpen(false), 1500);
+    }).catch(() => null);
+    if (response?.ok) { setDone(true); setTimeout(() => setOpen(false), 1500); }
+    else setError(true);
   };
 
   return (
@@ -40,6 +41,7 @@ export default function ReportButton({
       <button
         onClick={() => {
           setDone(false);
+          setError(false);
           setOpen(true);
         }}
         className={`text-[10px] text-neutral-500 hover:text-red-300 ${className}`}
@@ -59,6 +61,7 @@ export default function ReportButton({
             ) : (
               <>
                 <p className="mb-3 font-bold text-white">Report this</p>
+                {error && <p className="mb-2 text-xs text-red-300">Could not send this report. Please try again.</p>}
                 <div className="flex flex-col gap-1.5">
                   {REASONS.map((r) => (
                     <label key={r.id} className="flex items-center gap-2 text-sm text-neutral-300">

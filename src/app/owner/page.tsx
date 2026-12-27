@@ -64,6 +64,7 @@ export default function OwnerLogin() {
             >
               Marketplace Review Queue
             </Link>
+            <Link href="/owner/creators" className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200">Creator Applications</Link>
             <Link
               href="/owner/premium"
               className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"

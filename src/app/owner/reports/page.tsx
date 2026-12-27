@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 type Report = {
   id: number;
-  target: "post" | "premium" | "creator";
+  target: "post" | "premium" | "creator" | "listing";
   targetId: string;
   reporterWallet: string | null;
   reason: string;

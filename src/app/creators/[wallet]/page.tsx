@@ -9,9 +9,10 @@ import { buyDmBundle, NeedCredits } from "@/lib/unlockClient";
 import { usd } from "@/lib/money";
 import ReportButton from "@/components/ReportButton";
 import { normalizeWallet } from "@/lib/address";
+import MarketplaceBrowse from "@/components/MarketplaceBrowse";
 
 type Profile = {
-  creator: { wallet: `0x${string}`; displayName: string; bio: string | null; avatarUrl: string | null };
+  creator: { wallet: string; displayName: string; bio: string | null; avatarUrl: string | null; bannerUrl: string | null };
   dm: { priceNomo: number; bundles: number[] } | null;
   posts: { id: number; title: string; category: string | null; girlName: string; teaserUrl: string | null; priceNomo: number }[];
 };
@@ -85,6 +86,7 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
       </nav>
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center px-4 pb-24 text-center sm:px-6">
+        {creator.bannerUrl && <img src={creator.bannerUrl} alt="" className="mb-5 h-36 w-full rounded-2xl object-cover object-top sm:h-56" />}
         {creator.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={creator.avatarUrl} alt="" className="h-28 w-28 rounded-full border-2 border-pink-500/40 object-cover" />
@@ -187,6 +189,7 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
             </div>
           </section>
         )}
+        <MarketplaceBrowse initialSession={session} seller={creator.wallet} />
       </main>
     </div>
   );

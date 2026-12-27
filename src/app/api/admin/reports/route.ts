@@ -4,6 +4,7 @@ import { openReports, resolveReport } from "@/lib/reports";
 import { takeDownCreatorPosts, takeDownPost } from "@/lib/marketplace";
 import { getDmSettings, setDmSettings } from "@/lib/dm";
 import { updateItem } from "@/lib/premium";
+import { reviewApplication, reviewListing } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 
@@ -25,9 +26,11 @@ export async function POST(request: Request) {
 
   if (b.action === "takedown" && b.targetId) {
     if (b.target === "post") await takeDownPost(Number(b.targetId));
+    else if (b.target === "listing") await reviewListing(Number(b.targetId), "remove", session.wallet);
     else if (b.target === "premium") await updateItem(Number(b.targetId), { active: false });
     else if (b.target === "creator") {
       await takeDownCreatorPosts(b.targetId);
+      await reviewApplication(b.targetId, "suspended", "Suspended after content report", session.wallet);
       const dm = await getDmSettings(b.targetId);
       if (dm) await setDmSettings(b.targetId, false, dm.priceNomo ?? 0.01);
     }

@@ -16,7 +16,7 @@ function ensureSchema(): Promise<void> {
       await sql`
         CREATE TABLE IF NOT EXISTS content_reports (
           id BIGSERIAL PRIMARY KEY,
-          target TEXT NOT NULL CHECK (target IN ('post', 'premium', 'creator')),
+          target TEXT NOT NULL CHECK (target IN ('post', 'premium', 'creator', 'listing')),
           target_id TEXT NOT NULL,
           reporter_wallet TEXT,
           reason TEXT NOT NULL,
@@ -24,6 +24,8 @@ function ensureSchema(): Promise<void> {
           resolved BOOLEAN NOT NULL DEFAULT false,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+      await sql`ALTER TABLE content_reports DROP CONSTRAINT IF EXISTS content_reports_target_check`;
+      await sql`ALTER TABLE content_reports ADD CONSTRAINT content_reports_target_check CHECK (target IN ('post','premium','creator','listing'))`;
     })();
   }
   return schemaReady;
@@ -33,7 +35,7 @@ const addr = normalizeWallet;
 
 export type Report = {
   id: number;
-  target: "post" | "premium" | "creator";
+  target: "post" | "premium" | "creator" | "listing";
   targetId: string;
   reporterWallet: string | null;
   reason: string;

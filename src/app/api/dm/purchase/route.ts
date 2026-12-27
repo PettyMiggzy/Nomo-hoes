@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { getDmSettings, recordBundle } from "@/lib/dm";
 import { chargeCreatorSale, creditRef } from "@/lib/earnings";
 import { PRICING, splitSale } from "@/lib/pricing";
+import { isApprovedCreator } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   }
 
   const dm = await getDmSettings(creator);
-  if (!dm?.enabled || !dm.priceNomo) return NextResponse.json({ error: "This creator isn't taking messages" }, { status: 404 });
+  if (!dm?.enabled || !dm.priceNomo || !(await isApprovedCreator(creator))) return NextResponse.json({ error: "This creator isn't taking messages" }, { status: 404 });
 
   const total = Math.round(dm.priceNomo * messages * 1e6) / 1e6;
   const { creatorCut } = splitSale(total);

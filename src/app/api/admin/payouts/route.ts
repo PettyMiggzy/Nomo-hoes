@@ -5,6 +5,7 @@ import { creatorLiabilities, getPayout, markPayoutPaid, pendingPayouts, recentPa
 import { paymentConfig, verifyPayment, PaymentError } from "@/lib/payments";
 import { solTokenBalance } from "@/lib/solana";
 import { claimTxs, releaseTxs } from "@/lib/txGuard";
+import { isFridayUtc } from "@/lib/payoutPolicy";
 
 export const runtime = "nodejs";
 
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
     return ok ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Couldn't reject" }, { status: 409 });
   }
   if (b.action !== "paid") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  if (!isFridayUtc(new Date())) return NextResponse.json({ error: "Payout processing is on Fridays (UTC)" }, { status: 409 });
   if (!b.txHash) return NextResponse.json({ error: "Paste the payout transaction hash" }, { status: 400 });
 
   let sent: number;

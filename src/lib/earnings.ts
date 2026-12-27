@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { debitCredits, grantCredits } from "@/lib/credits";
 import { splitSale } from "@/lib/pricing";
 import { normalizeTx, normalizeWallet } from "@/lib/address";
+import { ensureCreatorMarketplace } from "@/lib/creatorPhase2";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -19,6 +20,7 @@ let schemaReady: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
+      await ensureCreatorMarketplace();
       const sql = db();
       await sql`
         CREATE TABLE IF NOT EXISTS creator_balances (
@@ -55,6 +57,24 @@ function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
       await sql`ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_wallet TEXT`;
+      await sql`ALTER TABLE payouts ADD COLUMN IF NOT EXISTS week_start DATE`;
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS payouts_one_week_uq ON payouts(wallet,week_start) WHERE week_start IS NOT NULL`;
+      await sql`CREATE OR REPLACE FUNCTION request_weekly_creator_payout(p_wallet TEXT,p_amount NUMERIC,p_destination TEXT)
+        RETURNS BIGINT LANGUAGE plpgsql AS $$
+        DECLARE v_id BIGINT; v_week DATE;
+        BEGIN
+          v_week := date_trunc('week',now() AT TIME ZONE 'UTC')::date;
+          IF p_amount < 10 OR p_amount <> round(p_amount,2) THEN RETURN NULL; END IF;
+          PERFORM pg_advisory_xact_lock(hashtextextended('payout:' || p_wallet,0));
+          IF EXISTS(SELECT 1 FROM payouts WHERE wallet=p_wallet AND week_start=v_week) THEN RETURN NULL; END IF;
+          IF NOT EXISTS(SELECT 1 FROM creators WHERE wallet=p_wallet AND verification_status='approved') THEN RETURN NULL; END IF;
+          UPDATE creator_balances SET balance=balance-p_amount,updated_at=now()
+            WHERE wallet=p_wallet AND balance>=p_amount;
+          IF NOT FOUND THEN RETURN NULL; END IF;
+          INSERT INTO payouts(wallet,amount,payout_wallet,week_start) VALUES(p_wallet,p_amount,p_destination,v_week) RETURNING id INTO v_id;
+          INSERT INTO creator_ledger(wallet,delta,reason) VALUES(p_wallet,-p_amount,'cashout:requested');
+          RETURN v_id;
+        END $$`;
     })();
   }
   return schemaReady;
@@ -182,20 +202,8 @@ const mapPayout = (r: PayoutRow): Payout => ({
 // tabs can never request the same credits twice. Null if the balance is short.
 export async function requestPayout(wallet: string, amount: number, payoutWallet: string): Promise<Payout | null> {
   await ensureSchema();
-  const w = addr(wallet);
-  const rows = await db()`
-    WITH d AS (
-      UPDATE creator_balances SET balance = balance - ${amount}, updated_at = now()
-      WHERE wallet = ${w} AND balance >= ${amount}
-      RETURNING wallet
-    ),
-    l AS (
-      INSERT INTO creator_ledger (wallet, delta, reason) SELECT wallet, ${-amount}, 'cashout:requested' FROM d
-    )
-    INSERT INTO payouts (wallet, amount, payout_wallet)
-    SELECT wallet, ${amount}, ${addr(payoutWallet)} FROM d
-    RETURNING *`;
-  return rows.length ? mapPayout(rows[0] as unknown as PayoutRow) : null;
+  const rows = await db()`SELECT request_weekly_creator_payout(${addr(wallet)},${amount},${addr(payoutWallet)}) AS id`;
+  return rows[0]?.id ? getPayout(Number(rows[0].id)) : null;
 }
 
 export async function myPayouts(wallet: string): Promise<Payout[]> {

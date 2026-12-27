@@ -9,7 +9,9 @@ import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { makeTeaser } from "@/lib/teaser";
 import { isCategory } from "@/lib/categories";
-import { isGuestWallet, normalizeWallet } from "@/lib/address";
+import { isGuestWallet } from "@/lib/address";
+import { isApprovedCreator } from "@/lib/creatorPhase2";
+import { storeAsset } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -20,9 +22,8 @@ const GENERATE_COST = PRICING.creditsPerImage;
 
 // Body: { girlId, title, scene, priceNomo } -- generates one image (the
 // creator pays the same per-image cost as any private generation), stores it
-// privately in Blob storage, and submits it for owner review. Nothing here
-// ever returns the blob URL publicly -- only /api/marketplace/posts/:id/image
-// does, and only to a verified buyer, the creator, or the owner.
+// in private database media, and submits it for owner review. Only the teaser
+// is public -- /api/marketplace/posts/:id/file checks buyer authorization.
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't use creator features" }, { status: 403 });
 
   const creator = await getCreator(session.wallet);
-  if (!creator) return NextResponse.json({ error: "Sign up as a creator first" }, { status: 400 });
+  if (!creator || !(await isApprovedCreator(session.wallet))) return NextResponse.json({ error: "Creator verification and approval required" }, { status: 403 });
 
   let body: { girlId?: string; title?: string; scene?: string; category?: string; priceNomo?: number };
   try {
@@ -65,11 +66,7 @@ export async function POST(request: Request) {
     const image = await veniceGenerateImage(prompt, girl.seed + Math.floor(Math.random() * 100000));
     await logUsage(session.wallet, "image", true, IMAGE_COST_USD);
 
-    const blob = await put(`creator-posts/${normalizeWallet(session.wallet)}-${Date.now()}.webp`, image, {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: "image/webp",
-    });
+    const assetId = await storeAsset(session.wallet, "image/webp", image);
 
     const teaser = await put(`creator-teasers/${girl.id}.jpg`, await makeTeaser(image), {
       access: "public",
@@ -77,7 +74,7 @@ export async function POST(request: Request) {
       contentType: "image/jpeg",
     });
 
-    const post = await createPendingPost(session.wallet, girl.id, title, category, scene, blob.url, teaser.url, price);
+    const post = await createPendingPost(session.wallet, girl.id, title, category, scene, `private:${assetId}`, teaser.url, price, assetId);
     return NextResponse.json({ post: { ...post, imageUrl: undefined } });
   } catch (e) {
     console.error("creator post generation error", e);

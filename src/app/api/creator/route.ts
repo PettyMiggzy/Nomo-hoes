@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { isGuestWallet } from "@/lib/address";
 import { getCreator, upsertCreator, myPosts, creatorEarnings } from "@/lib/marketplace";
 import { getDmSettings, dmEarnings } from "@/lib/dm";
+import { creatorProfile, isApprovedCreator } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 
@@ -23,17 +24,17 @@ export async function GET() {
     getDmSettings(session.wallet),
     dmEarnings(session.wallet),
   ]);
-  return NextResponse.json({ creator, posts, earnings, dm, dmEarnings: dmEarned });
+  const profile = await creatorProfile(session.wallet);
+  return NextResponse.json({ creator: { ...creator, verificationStatus: profile?.verificationStatus ?? "pending", slug: profile?.slug, bannerId: profile?.bannerId }, posts, earnings, dm, dmEarnings: dmEarned });
 }
 
-// Body: { displayName, bio?, agree } -- signs up (or edits) a creator
-// profile. New creators must confirm they're 18+ and that they'll only post
-// AI-generated content of fictional adults. No other approval gate; every
-// post is still owner-reviewed.
+// Existing verified creators may edit their profile. New creators apply at
+// /api/creator/application and wait for identity and age review.
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 });
   if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't use creator features" }, { status: 403 });
+  if (!(await isApprovedCreator(session.wallet))) return NextResponse.json({ error: "Apply and complete owner verification first" }, { status: 403 });
 
   let body: { displayName?: string; bio?: string; agree?: boolean };
   try {

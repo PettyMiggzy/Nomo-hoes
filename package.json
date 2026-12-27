@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:phase2": "node --test tests/phase2.test.mjs"
   },
   "dependencies": {
     "@metamask/connect-evm": "^2.1.1",
@@ -23,6 +24,7 @@
     "viem": "^2.56.8"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^20",

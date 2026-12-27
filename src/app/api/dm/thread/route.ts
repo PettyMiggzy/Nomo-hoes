@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { isWalletAddress, normalizeWallet } from "@/lib/address";
+import { isGuestWallet, isWalletAddress, normalizeWallet } from "@/lib/address";
+import { isApprovedCreator } from "@/lib/creatorPhase2";
 import { getSession } from "@/lib/auth";
 import { getMessages, getThread, markRead, sendCreatorReply, sendFanMessage } from "@/lib/dm";
 
@@ -12,7 +13,7 @@ const MAX_LEN = 1000;
 async function participant(creator: string | null, fan: string | null) {
   const session = await getSession();
   if (!session || session.owner) return { error: NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 }) };
-  if (!creator || !fan || !isWalletAddress(creator) || !isWalletAddress(fan)) {
+  if (!creator || !fan || !isWalletAddress(creator) || (!isWalletAddress(fan) && !isGuestWallet(fan))) {
     return { error: NextResponse.json({ error: "Invalid thread" }, { status: 400 }) };
   }
   const me = normalizeWallet(session.wallet);
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
 
   const text = b.body?.trim().slice(0, MAX_LEN);
   if (!text) return NextResponse.json({ error: "Empty message" }, { status: 400 });
+  if (!(await isApprovedCreator(p.creator))) return NextResponse.json({ error: "Creator unavailable" }, { status: 403 });
 
   const msg = p.asCreator ? await sendCreatorReply(p.creator, p.fan, text) : await sendFanMessage(p.creator, p.fan, text);
   if (!msg) {

@@ -48,6 +48,7 @@ export default function CreatorEarnings() {
 
   if (!data) return null;
   const canCashOut = data.balance >= data.minCashout;
+  const pendingTotal = data.payouts.filter((p) => p.status === "pending").reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <section className="flex w-full flex-col gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/5 p-5 text-left">
@@ -61,10 +62,14 @@ export default function CreatorEarnings() {
           <p className="text-2xl font-black text-neutral-300">{usd(data.lifetime)}</p>
           <p className="text-[11px] text-neutral-500">Earned all-time</p>
         </div>
+        <div>
+          <p className="text-2xl font-black text-amber-200">{usd(pendingTotal)}</p>
+          <p className="text-[11px] text-neutral-500">Pending payout</p>
+        </div>
       </div>
       <p className="text-xs text-neutral-400">
         You keep 80% of every sale and DM bundle. Cash out 1:1 in USDG, on Solana or Robinhood Chain depending on your payout wallet (minimum {usd(data.minCashout)}) —
-        the amount is set aside the moment you request it and sent to your payout wallet, usually within a day or two.
+        one request per week. The amount is set aside immediately; the owner approves and processes payouts on Friday (UTC).
       </p>
 
       <label className="flex flex-col gap-1 text-xs text-neutral-500">

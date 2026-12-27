@@ -8,6 +8,7 @@ import { paymentConfig, type PaymentAsset } from "@/lib/payments";
 import { PRICING } from "@/lib/pricing";
 import { claimTxs, releaseTxs } from "@/lib/txGuard";
 import { solanaRpc } from "@/lib/solana";
+import { guestIdForAccount } from "@/lib/guestAuth";
 
 const TOKEN_SCALE = BigInt(1_000_000);
 const SCAN_CACHE_MS = 2_000;
@@ -185,16 +186,18 @@ async function listOrderRows(wallet: string): Promise<Record<string, unknown>[]>
 }
 
 export async function listGuestOrders(wallet: string): Promise<GuestOrder[]> {
-  if (!isGuestWallet(wallet)) return [];
-  const rows = await listOrderRows(wallet);
+  const guest = isGuestWallet(wallet) ? wallet : await guestIdForAccount(wallet);
+  if (!guest) return [];
+  const rows = await listOrderRows(guest);
   const balance = await creditBalance(wallet);
   return rows.map((row) => mapOrder(row, balance));
 }
 
 export async function getGuestOrder(wallet: string, id: string): Promise<GuestOrder | null> {
-  if (!isGuestWallet(wallet)) return null;
+  const guest = isGuestWallet(wallet) ? wallet : await guestIdForAccount(wallet);
+  if (!guest) return null;
   await expireOrders();
-  const rows = await db()`SELECT * FROM guest_credit_orders WHERE id = ${id} AND wallet = ${wallet} LIMIT 1`;
+  const rows = await db()`SELECT * FROM guest_credit_orders WHERE id = ${id} AND wallet = ${guest} LIMIT 1`;
   return rows.length ? mapOrder(rows[0], await creditBalance(wallet)) : null;
 }
 
@@ -513,7 +516,7 @@ export async function checkGuestOrder(wallet: string, id: string): Promise<Guest
   const order = await getGuestOrder(wallet, id);
   if (!order) return null;
   if (order.status !== "paid" && order.status !== "processing" && Date.now() <= new Date(order.reserveUntil).getTime()) {
-    await autoMatch(wallet, order.id);
+    await autoMatch(isGuestWallet(wallet) ? wallet : (await guestIdForAccount(wallet))!, order.id);
   }
   return getGuestOrder(wallet, id);
 }

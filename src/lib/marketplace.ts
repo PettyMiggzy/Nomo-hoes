@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { normalizeWallet } from "@/lib/address";
+import { ensureCreatorMarketplace } from "@/lib/creatorPhase2";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -49,6 +50,7 @@ function ensureSchema(): Promise<void> {
       await sql`ALTER TABLE creators ADD COLUMN IF NOT EXISTS avatar_url TEXT`;
       await sql`ALTER TABLE creator_posts ADD COLUMN IF NOT EXISTS category TEXT`;
       await sql`ALTER TABLE creator_posts ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'photo'`;
+      await sql`ALTER TABLE creator_posts ADD COLUMN IF NOT EXISTS private_asset_id BIGINT`;
     })();
   }
   return schemaReady;
@@ -104,6 +106,7 @@ export type CreatorPost = {
   priceNomo: number;
   status: PostStatus;
   createdAt: string;
+  privateAssetId: number | null;
 };
 
 type PostRow = {
@@ -119,6 +122,7 @@ type PostRow = {
   price_nomo: string | number;
   status: PostStatus;
   created_at: string;
+  private_asset_id?: string | number | null;
 };
 
 function mapPost(r: PostRow): CreatorPost {
@@ -135,6 +139,7 @@ function mapPost(r: PostRow): CreatorPost {
     priceNomo: Number(r.price_nomo),
     status: r.status,
     createdAt: new Date(r.created_at).toISOString(),
+    privateAssetId: r.private_asset_id ? Number(r.private_asset_id) : null,
   };
 }
 
@@ -147,12 +152,13 @@ export async function createPendingPost(
   imageUrl: string,
   teaserUrl: string,
   priceNomo: number,
+  privateAssetId: number | null = null,
 ): Promise<CreatorPost> {
   await ensureSchema();
   const rows = await db()`
-    INSERT INTO creator_posts (creator_wallet, gnome_id, title, category, scene, image_url, teaser_url, price_nomo)
-    VALUES (${addr(creatorWallet)}, ${girlId}, ${title}, ${category}, ${scene}, ${imageUrl}, ${teaserUrl}, ${priceNomo})
-    RETURNING id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at`;
+    INSERT INTO creator_posts (creator_wallet, gnome_id, title, category, scene, image_url, teaser_url, price_nomo, private_asset_id)
+    VALUES (${addr(creatorWallet)}, ${girlId}, ${title}, ${category}, ${scene}, ${imageUrl}, ${teaserUrl}, ${priceNomo}, ${privateAssetId})
+    RETURNING id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at, private_asset_id`;
   return mapPost(rows[0] as unknown as PostRow);
 }
 
@@ -175,7 +181,7 @@ export async function takeDownCreatorPosts(creatorWallet: string): Promise<numbe
 export async function myPosts(creatorWallet: string): Promise<CreatorPost[]> {
   await ensureSchema();
   const rows = await db()`
-    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at
+    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at, private_asset_id
     FROM creator_posts WHERE creator_wallet = ${addr(creatorWallet)} ORDER BY created_at DESC`;
   return (rows as unknown as PostRow[]).map(mapPost);
 }
@@ -183,7 +189,7 @@ export async function myPosts(creatorWallet: string): Promise<CreatorPost[]> {
 export async function pendingPosts(): Promise<CreatorPost[]> {
   await ensureSchema();
   const rows = await db()`
-    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at
+    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at, private_asset_id
     FROM creator_posts WHERE status = 'pending' ORDER BY created_at ASC`;
   return (rows as unknown as PostRow[]).map(mapPost);
 }
@@ -201,12 +207,13 @@ export type MarketplaceListing = CreatorPost & { creatorName: string; creatorAva
 
 export async function activeListings(limit = 60): Promise<MarketplaceListing[]> {
   await ensureSchema();
+  await ensureCreatorMarketplace();
   const rows = await db()`
-    SELECT p.id, p.creator_wallet, p.gnome_id, p.title, p.category, p.kind, p.scene, p.image_url, p.teaser_url, p.price_nomo, p.status, p.created_at,
+    SELECT p.id, p.creator_wallet, p.gnome_id, p.title, p.category, p.kind, p.scene, p.image_url, p.teaser_url, p.price_nomo, p.status, p.created_at, p.private_asset_id,
            c.display_name AS creator_name, c.avatar_url AS creator_avatar
     FROM creator_posts p
     JOIN creators c ON c.wallet = p.creator_wallet
-    WHERE p.status = 'approved'
+    WHERE p.status = 'approved' AND c.verification_status='approved'
     ORDER BY p.created_at DESC
     LIMIT ${limit}`;
   return (rows as unknown as (PostRow & { creator_name: string; creator_avatar: string | null })[]).map((r) => ({
@@ -219,7 +226,7 @@ export async function activeListings(limit = 60): Promise<MarketplaceListing[]> 
 export async function getPost(id: number): Promise<CreatorPost | null> {
   await ensureSchema();
   const rows = await db()`
-    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at
+    SELECT id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at, private_asset_id
     FROM creator_posts WHERE id = ${id}`;
   return rows.length ? mapPost(rows[0] as unknown as PostRow) : null;
 }
