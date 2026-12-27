@@ -97,13 +97,14 @@ export default async function GirlPage({
         {/* Centre */}
         <main className="flex min-w-0 flex-1 flex-col">
           <div className="relative overflow-hidden rounded-2xl border border-white/10">
-            <div className="relative h-48 w-full sm:h-64">
+            <div className="relative h-72 w-full sm:h-96">
               <Image
                 src={`/girls/${girl.id}.webp`}
                 alt={girl.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 40rem"
-                className="object-cover object-top"
+                className="object-cover"
+                style={{ objectPosition: "center 8%" }}
                 priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />

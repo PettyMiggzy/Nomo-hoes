@@ -16,7 +16,7 @@ const addr = normalizeWallet;
 
 // Free allowances are per wallet per day across every girl, so usage is
 // tracked under the existing '_all' bucket.
-const ALL_GNOMES = "_all";
+const ALL_GIRLS = "_all";
 
 export async function creditBalance(wallet: string): Promise<number> {
   const rows = await db()`SELECT balance FROM credit_balances WHERE wallet = ${addr(wallet)}`;
@@ -95,7 +95,7 @@ async function freeLimit(wallet: string): Promise<number> {
 async function messagesUsed(wallet: string): Promise<number> {
   const rows = await db()`
     SELECT messages_used FROM message_usage
-    WHERE wallet = ${addr(wallet)} AND gnome_id = ${ALL_GNOMES}
+    WHERE wallet = ${addr(wallet)} AND gnome_id = ${ALL_GIRLS}
       AND window_start >= now() - interval '24 hours'`;
   return rows.length ? Number(rows[0].messages_used) : 0;
 }
@@ -120,7 +120,7 @@ export async function recordMessage(wallet: string, girlId: string): Promise<boo
   const free = await freeLimit(wallet);
   const rows = await db()`
     INSERT INTO message_usage (wallet, gnome_id, window_start, messages_used)
-    VALUES (${addr(wallet)}, ${ALL_GNOMES}, now(), 1)
+    VALUES (${addr(wallet)}, ${ALL_GIRLS}, now(), 1)
     ON CONFLICT (wallet, gnome_id) DO UPDATE SET
       messages_used = CASE WHEN message_usage.window_start < now() - interval '24 hours'
                            THEN 1 ELSE message_usage.messages_used + 1 END,
