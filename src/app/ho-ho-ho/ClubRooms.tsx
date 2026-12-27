@@ -105,7 +105,7 @@ export default function ClubRooms({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          gnomeId: id,
+          girlId: id,
           venue: "ho-ho-ho",
           messages: [{ role: "assistant", content: opener }, ...next]
             .slice(-MAX_SAVED)

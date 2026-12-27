@@ -83,10 +83,10 @@ export default function OwnerLogin() {
               Reports
             </Link>
             <Link
-              href="/gnomes"
+              href="/girls"
               className="rounded-full bg-amber-300 px-6 py-3 text-sm font-bold text-black transition hover:bg-amber-200"
             >
-              Go to the Gnomes
+              Go to the Girls
             </Link>
             <button onClick={logout} className="text-xs text-neutral-500 hover:text-white">
               Sign out

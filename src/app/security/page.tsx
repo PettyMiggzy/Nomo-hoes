@@ -105,8 +105,8 @@ export default function SecurityPage() {
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
-        <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
-          ← All Gnomes
+        <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+          ← All Girls
         </Link>
       </nav>
 

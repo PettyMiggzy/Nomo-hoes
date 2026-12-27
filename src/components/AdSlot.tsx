@@ -35,7 +35,7 @@ export default function AdSlot() {
           Ad space
         </span>
         <p className="text-sm font-bold text-neutral-300">Run your ad here</p>
-        <p className="text-[11px] text-neutral-500">Right next to every gnome chat, for 7 days</p>
+        <p className="text-[11px] text-neutral-500">Right next to every girl chat, for 7 days</p>
       </Link>
     );
   }

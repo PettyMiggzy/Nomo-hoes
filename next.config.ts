@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   redirects: () => [
     {
+      source: "/gnomes/:path*",
+      destination: "/girls/:path*",
+      permanent: true,
+    },
+    {
       source: "/:path*",
       has: [{ type: "host", value: "www\\.hoez\\.online" }],
       destination: "https://hoez.online/:path*",

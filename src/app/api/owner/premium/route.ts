@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { getSession } from "@/lib/auth";
-import { getGnome } from "@/data/gnomes";
+import { getGirl } from "@/data/girls";
 import { allItems, createItem, premiumRevenue, updateItem, type PremiumKind } from "@/lib/premium";
 import { PRICING } from "@/lib/pricing";
 import { isCategory } from "@/lib/categories";
@@ -25,19 +25,19 @@ export async function GET() {
   return NextResponse.json({ items, revenue, defaults: { photo: PRICING.premiumPhotoPrice, clip: PRICING.premiumClipPrice } });
 }
 
-// multipart: gnomeId, kind (photo|clip), title, category, price (optional), media, teaser.
+// multipart: girlId, kind (photo|clip), title, category, price (optional), media, teaser.
 // The teaser is a pre-blurred still made before upload; it's the only thing
 // non-buyers ever see.
 export async function POST(request: Request) {
   if (!(await requireOwner())) return NextResponse.json({ error: "Owner only" }, { status: 403 });
 
   const form = await request.formData();
-  const gnome = getGnome(String(form.get("gnomeId") ?? ""));
+  const girl = getGirl(String(form.get("girlId") ?? ""));
   const kind = String(form.get("kind")) as PremiumKind;
   const title = String(form.get("title") ?? "").trim().slice(0, 80);
   const media = form.get("media");
   const teaser = form.get("teaser");
-  if (!gnome) return NextResponse.json({ error: "Unknown gnome" }, { status: 400 });
+  if (!girl) return NextResponse.json({ error: "Unknown girl" }, { status: 400 });
   if (kind !== "photo" && kind !== "clip") return NextResponse.json({ error: "kind must be photo or clip" }, { status: 400 });
   if (!title) return NextResponse.json({ error: "Missing title" }, { status: 400 });
   const category = form.get("category");
@@ -53,10 +53,10 @@ export async function POST(request: Request) {
 
   const ext = (f: File) => f.type.split("/")[1];
   const [mediaBlob, teaserBlob] = await Promise.all([
-    put(`premium/${gnome.id}-${kind}.${ext(media)}`, media, { access: "public", addRandomSuffix: true, contentType: media.type }),
-    put(`premium-teasers/${gnome.id}.${ext(teaser)}`, teaser, { access: "public", addRandomSuffix: true, contentType: teaser.type }),
+    put(`premium/${girl.id}-${kind}.${ext(media)}`, media, { access: "public", addRandomSuffix: true, contentType: media.type }),
+    put(`premium-teasers/${girl.id}.${ext(teaser)}`, teaser, { access: "public", addRandomSuffix: true, contentType: teaser.type }),
   ]);
-  const item = await createItem(gnome.id, kind, title, category, mediaBlob.url, teaserBlob.url, price);
+  const item = await createItem(girl.id, kind, title, category, mediaBlob.url, teaserBlob.url, price);
   return NextResponse.json({ item });
 }
 

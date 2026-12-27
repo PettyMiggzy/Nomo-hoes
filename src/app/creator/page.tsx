@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
-import { GNOMES } from "@/data/gnomes";
+import { GIRLS } from "@/data/girls";
 import { CATEGORIES } from "@/lib/categories";
 import CreatorDmSettings from "@/components/CreatorDmSettings";
 import CreatorEarnings from "@/components/CreatorEarnings";
@@ -13,7 +13,7 @@ type Pricing = { platformCutBps: number; creatorMinPrice: number; creditsPerImag
 type Creator = { wallet: string; displayName: string; bio: string | null; avatarUrl: string | null };
 type Post = {
   id: number;
-  gnomeId: string;
+  girlId: string;
   title: string;
   scene: string;
   priceNomo: number;
@@ -36,7 +36,7 @@ export default function CreatorPage() {
   const [bio, setBio] = useState("");
   const [agree, setAgree] = useState(false);
 
-  const [gnomeId, setGnomeId] = useState(GNOMES[0]?.id ?? "");
+  const [girlId, setGirlId] = useState(GIRLS[0]?.id ?? "");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string>(CATEGORIES[0].id);
   const [scene, setScene] = useState("");
@@ -84,7 +84,7 @@ export default function CreatorPage() {
       const res = await fetch("/api/creator/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gnomeId, title, scene, category, priceNomo: price }),
+        body: JSON.stringify({ girlId, title, scene, category, priceNomo: price }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -150,7 +150,7 @@ export default function CreatorPage() {
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Your Content, Your Business</h1>
           <p className="mx-auto mt-3 max-w-md text-balance text-sm text-neutral-400">
-            Create AI gnome scenes, sell paid DMs, set your prices — you keep {pricing ? 100 - pricing.platformCutBps / 100 : "most"}% of
+            Create AI girl scenes, sell paid DMs, set your prices — you keep {pricing ? 100 - pricing.platformCutBps / 100 : "most"}% of
             every sale, cashed out 1:1 in USDG.
           </p>
         </div>
@@ -248,11 +248,11 @@ export default function CreatorPage() {
             <section className="flex w-full flex-col gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-5 text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-amber-300">New post</p>
               <select
-                value={gnomeId}
-                onChange={(e) => setGnomeId(e.target.value)}
+                value={girlId}
+                onChange={(e) => setGirlId(e.target.value)}
                 className="rounded-lg bg-white/5 px-4 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
               >
-                {GNOMES.map((g) => (
+                {GIRLS.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
                   </option>

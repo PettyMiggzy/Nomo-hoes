@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isWalletAddress } from "@/lib/address";
 import { getCreator, activeListings } from "@/lib/marketplace";
 import { getDmSettings } from "@/lib/dm";
-import { getGnome } from "@/data/gnomes";
+import { getGirl } from "@/data/girls";
 import { PRICING } from "@/lib/pricing";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ wal
         id: l.id,
         title: l.title,
         category: l.category,
-        gnomeName: getGnome(l.gnomeId)?.name ?? l.gnomeId,
+        girlName: getGirl(l.girlId)?.name ?? l.girlId,
         kind: l.kind,
         teaserUrl: l.teaserUrl,
         priceNomo: l.priceNomo,

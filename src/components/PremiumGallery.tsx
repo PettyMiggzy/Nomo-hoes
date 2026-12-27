@@ -8,7 +8,7 @@ import { usd } from "@/lib/money";
 
 type Item = { id: number; kind: "photo" | "clip"; title: string; teaserUrl: string; priceNomo: number; unlocked: boolean };
 
-export default function PremiumGallery({ gnomeId, gnomeName }: { gnomeId: string; gnomeName: string }) {
+export default function PremiumGallery({ girlId, girlName }: { girlId: string; girlName: string }) {
   const [items, setItems] = useState<Item[]>([]);
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [needTopUp, setNeedTopUp] = useState(false);
@@ -18,11 +18,11 @@ export default function PremiumGallery({ gnomeId, gnomeName }: { gnomeId: string
   const [viewing, setViewing] = useState<Item | null>(null);
 
   const load = useCallback(() => {
-    fetch(`/api/premium?gnome=${gnomeId}`)
+    fetch(`/api/premium?girl=${girlId}`)
       .then((r) => r.json())
       .then((d) => setItems(d.items ?? []))
       .catch(() => {});
-  }, [gnomeId]);
+  }, [girlId]);
 
   useEffect(load, [load]);
 
@@ -65,7 +65,7 @@ export default function PremiumGallery({ gnomeId, gnomeName }: { gnomeId: string
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-black">
-            {gnomeName}&apos;s Premium <span className="text-pink-400">🔥</span>
+            {girlName}&apos;s Premium <span className="text-pink-400">🔥</span>
           </h2>
           <p className="text-xs text-neutral-500">Her most explicit photos and clips. Unlock once, keep forever.</p>
         </div>

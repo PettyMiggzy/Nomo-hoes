@@ -12,7 +12,7 @@ const dim = (n?: number) =>
   Number.isFinite(n) ? Math.min(1280, Math.max(256, Math.round(Number(n) / 8) * 8)) : undefined;
 
 // Owner-only raw image generation for one-off assets (stickers, marketing,
-// banners) that don't fit the per-gnome explicit-scene pipeline in /api/image.
+// banners) that don't fit the per-girl explicit-scene pipeline in /api/image.
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session?.owner) return NextResponse.json({ error: "Owner only" }, { status: 403 });

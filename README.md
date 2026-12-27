@@ -1,6 +1,6 @@
 # HOEZ.online
 
-18+ fictional AI gnome companions on Robinhood Chain. Everything on the site is paid for with credits, topped up in
+18+ fictional AI girl companions on Robinhood Chain. Everything on the site is paid for with credits, topped up in
 USDG (1 credit = 1 USDG = $1).
 
 ## Token
@@ -10,7 +10,7 @@ HOEZ, ticker $HO. Set `HOEZ_CONTRACT` once it launches. Telegram: t.me/solhoez.
 
 - Next.js (App Router), hosted anywhere that runs the `Dockerfile`
 - Neon Postgres for credits, usage, creator earnings and the payment ledger
-- Venice AI for gnome chat and image generation
+- Venice AI for girl chat and image generation
 - viem for wallet auth and on-chain payment verification (USDG top-ups, creator payouts)
 
 ## Local development
@@ -31,12 +31,12 @@ container starts. Uploads (ads, premium media, creator posts and avatars) still 
 
 ## Key routes
 
-- `/ho-ho-ho` — the Ho Ho Ho Christmas club: six gnomes, same chat and limits; message packs and $HOHOHO are coming soon
-- `/gnomes` — the roster; `/gnomes/[id]` — chat with a gnome (free messages, then credits or VIP)
+- `/ho-ho-ho` — the Ho Ho Ho Christmas club: six girls, same chat and limits; message packs and $HOHOHO are coming soon
+- `/girls` — the roster; `/girls/[id]` — chat with a girl (free messages, then credits or VIP)
 - `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits ($HO payment is arranged by hand)
-- `/marketplace` — premium gnome photos/clips and creators' posts, filterable by category; unlocked with credits
-- `/advertise` — spend credits on your own image/video ad in the gnome-chat sidebar; `/owner/ads` reviews submissions
-- `/creator` — sign up (18+, AI content only) to sell AI gnome scenes and paid DMs (`/messages`). Creator sales
+- `/marketplace` — premium girl photos/clips and creators' posts, filterable by category; unlocked with credits
+- `/advertise` — spend credits on your own image/video ad in the girl-chat sidebar; `/owner/ads` reviews submissions
+- `/creator` — sign up (18+, AI content only) to sell AI girl scenes and paid DMs (`/messages`). Creator sales
   split 80% to the creator's earnings / 20% platform; creators cash out earnings 1:1 in USDG
 - `/owner/payouts` — the pool (USDG held vs. owed to creators vs. yours) and the cash-out queue; marking a payout
   paid checks the USDG transfer on chain. `/owner/marketplace`, `/owner/premium`, `/owner/reports` for moderation

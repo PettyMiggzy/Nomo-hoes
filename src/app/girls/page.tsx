@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { GNOMES } from "@/data/gnomes";
+import { GIRLS } from "@/data/girls";
 
 export const metadata: Metadata = {
   title: "Meet the Girls — HOEZ.online",
   description:
-    `${GNOMES.length} fictional AI companions, each with their own personality. Chat and unlock art with credits. 18+ fictional AI characters.`,
+    `${GIRLS.length} fictional AI companions, each with their own personality. Chat and unlock art with credits. 18+ fictional AI characters.`,
 };
 
-export default function GnomesPage() {
+export default function GirlsPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#080808] text-white">
       <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
@@ -29,20 +29,20 @@ export default function GnomesPage() {
           Meet the Girls
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-balance text-neutral-400">
-          {GNOMES.length} fictional companions, {GNOMES.length} personalities. Chat free for a bit, then
+          {GIRLS.length} fictional companions, {GIRLS.length} personalities. Chat free for a bit, then
           keep it going with credits. 18+ only — fictional AI characters, not
           real people.
         </p>
 
         <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          {GNOMES.map((g) => (
+          {GIRLS.map((g) => (
             <Link
               key={g.id}
-              href={`/gnomes/${g.id}`}
+              href={`/girls/${g.id}`}
               className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10"
             >
               <Image
-                src={`/gnomes/${g.id}.webp`}
+                src={`/girls/${g.id}.webp`}
                 alt={g.name}
                 fill
                 sizes="(min-width: 768px) 25vw, 50vw"

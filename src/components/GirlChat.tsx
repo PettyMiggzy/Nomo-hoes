@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usd } from "@/lib/money";
 import { useRef, useState } from "react";
 import WalletConnect, { type SessionInfo } from "./WalletConnect";
-import type { Gnome } from "@/data/gnomes";
+import type { Girl } from "@/data/girls";
 
 type Message = { role: "user" | "assistant"; content: string; image?: string };
 type Stats = {
@@ -17,12 +17,12 @@ type Stats = {
 const MAX_LEN = 500;
 const BARS = [4, 9, 14, 7, 18, 11, 22, 6, 13, 9, 17, 5, 10, 15, 7];
 
-export default function GnomeChat({
-  gnome,
+export default function GirlChat({
+  girl,
   guestFree,
   picPrice,
 }: {
-  gnome: Gnome;
+  girl: Girl;
   guestFree: number;
   picPrice: number;
 }) {
@@ -30,7 +30,7 @@ export default function GnomeChat({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: `*looks you over with a grin* Well hello there... I am ${gnome.name}. ${gnome.tagline}. What brings you my way?`,
+      content: `*looks you over with a grin* Well hello there... I am ${girl.name}. ${girl.tagline}. What brings you my way?`,
     },
   ]);
   const [input, setInput] = useState("");
@@ -41,6 +41,9 @@ export default function GnomeChat({
   const [gateDetail, setGateDetail] = useState<string | null>(null);
   const [scene, setScene] = useState("");
   const [picPending, setPicPending] = useState(false);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const speechToken = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
 
   const scrollDown = () =>
@@ -65,7 +68,7 @@ export default function GnomeChat({
       const res = await fetch("/api/image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gnomeId: gnome.id, scene: text, variant: Math.floor(Math.random() * 1000) }),
+        body: JSON.stringify({ girlId: girl.id, scene: text, variant: Math.floor(Math.random() * 1000) }),
       });
       if (res.status === 403) {
         const data = await res.json();
@@ -99,7 +102,7 @@ export default function GnomeChat({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          gnomeId: gnome.id,
+          girlId: girl.id,
           messages: next
             .slice(-40)
             .map(({ role, content }) => ({ role, content })),
@@ -132,6 +135,36 @@ export default function GnomeChat({
     }
   };
 
+  const toggleReplyAudio = (text: string, index: number) => {
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setSpeechError("Audio playback is not available in this browser.");
+      return;
+    }
+
+    setSpeechError(null);
+    const speech = window.speechSynthesis;
+    const token = ++speechToken.current;
+    if (speakingIndex === index && speech.speaking) {
+      speech.cancel();
+      setSpeakingIndex(null);
+      return;
+    }
+
+    speech.cancel();
+    const utterance = new SpeechSynthesisUtterance(text.replace(/\*([^*]+)\*/g, "$1"));
+    utterance.onend = () => {
+      if (speechToken.current === token) setSpeakingIndex(null);
+    };
+    utterance.onerror = () => {
+      if (speechToken.current === token) {
+        setSpeakingIndex(null);
+        setSpeechError("This reply could not be played. Try again.");
+      }
+    };
+    setSpeakingIndex(index);
+    speech.speak(utterance);
+  };
+
   const freeLeft = session ? stats?.freeMessagesRemaining ?? null : guestRemaining;
   const freeMax = session ? null : guestFree;
   const meterPct = freeMax ? Math.max(0, Math.min(100, ((freeLeft ?? 0) / freeMax) * 100)) : null;
@@ -156,25 +189,37 @@ export default function GnomeChat({
       >
         {m.content}
         {m.image && (
-          <img src={m.image} alt={`Private pic from ${gnome.name}`} className="mt-2 w-full rounded-xl" />
+          <img src={m.image} alt={`Private pic from ${girl.name}`} className="mt-2 w-full rounded-xl" />
         )}
       </div>
     ) : (
       <div key={i} className="flex max-w-[85%] items-end gap-2 self-start">
         <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-#d8ab5f/40">
-          <Image src={`/gnomes/${gnome.id}.webp`} alt="" fill sizes="1.75rem" className="object-cover" />
+          <Image src={`/girls/${girl.id}.webp`} alt="" fill sizes="1.75rem" className="object-cover" />
         </div>
         <div className="rounded-2xl rounded-bl-md bg-white/10 px-4 py-2 text-left">
           <p className="whitespace-pre-wrap text-sm text-white">{m.content}</p>
           {m.image && (
-            <img src={m.image} alt={`Private pic from ${gnome.name}`} className="mt-2 w-full rounded-xl" />
+            <img src={m.image} alt={`Private pic from ${girl.name}`} className="mt-2 w-full rounded-xl" />
           )}
           {!m.image && (
             <div className="mt-2 flex items-center gap-1.5 text-neutral-400">
-              <span className="text-[10px]">play</span>
+              <button
+                type="button"
+                onClick={() => toggleReplyAudio(m.content, i)}
+                aria-label={speakingIndex === i ? "Stop reading reply" : "Read reply aloud"}
+                aria-pressed={speakingIndex === i}
+                className="rounded px-1 py-0.5 text-[10px] font-semibold text-[#f7dfa6] transition hover:bg-[#d8ab5f]/10"
+              >
+                {speakingIndex === i ? "stop" : "play"}
+              </button>
               <div className="flex h-4 items-center gap-[2px]">
                 {BARS.map((h, n) => (
-                  <span key={n} className="w-[2px] rounded-full bg-neutral-500" style={{ height: `${h}px` }} />
+                  <span
+                    key={n}
+                    className={"w-[2px] rounded-full " + (speakingIndex === i ? "bg-[#d8ab5f]" : "bg-neutral-500")}
+                    style={{ height: `${h}px` }}
+                  />
                 ))}
               </div>
               <span className="ml-auto text-[10px] tabular-nums text-neutral-500">0:0{2 + (i % 6)}</span>
@@ -189,11 +234,11 @@ export default function GnomeChat({
       <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-[#171719] px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="relative h-10 w-10 overflow-hidden rounded-full ring-2 ring-#d8ab5f/50">
-            <Image src={`/gnomes/${gnome.id}.webp`} alt={gnome.name} fill sizes="2.5rem" className="object-cover" />
+            <Image src={`/girls/${girl.id}.webp`} alt={girl.name} fill sizes="2.5rem" className="object-cover" />
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-neutral-900 bg-green-400" />
           </div>
           <div className="text-left">
-            <p className="text-sm font-bold text-white">{gnome.name}</p>
+            <p className="text-sm font-bold text-white">{girl.name}</p>
             <p className="text-[11px] text-green-400">Online - {statusText}</p>
           </div>
         </div>
@@ -220,26 +265,27 @@ export default function GnomeChat({
         className="flex h-[28rem] flex-col gap-4 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(216,171,95,.06),transparent_55%)] px-4 py-5 sm:h-[32rem]"
       >
         {messages.map(bubble)}
+        {speechError && <p role="status" className="self-start text-xs text-amber-200">{speechError}</p>}
         {picPending && (
           <div className="self-start rounded-2xl bg-white/10 px-4 py-2 text-sm text-neutral-400">
-            {gnome.name} is taking a pic for you... (up to 30s)
+            {girl.name} is taking a pic for you... (up to 30s)
           </div>
         )}
         {gate === "pic" && (
           <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-#d8ab5f/30 bg-#d8ab5f/10 px-4 py-4 text-center text-xs text-#f7dfa6">
-            <p>*{gnome.name} winks* Private pics need a connected wallet. Connect to unlock them.</p>
+            <p>*{girl.name} winks* Private pics need a connected wallet. Connect to unlock them.</p>
             <WalletConnect onConnected={(s) => { setSession(s); setGate(null); }} />
           </div>
         )}
         {pending && (
           <div className="flex items-center gap-2 self-start rounded-2xl bg-white/10 px-4 py-2 text-sm text-neutral-400">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-#d8ab5f" />
-            {gnome.name} is typing...
+            {girl.name} is typing...
           </div>
         )}
         {gate === "guest" && (
           <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-#d8ab5f/30 bg-#d8ab5f/10 px-4 py-4 text-center text-xs text-#f7dfa6">
-            <p>*{gnome.name} pouts* That is all your free messages for today. Connect a wallet to keep going, more free messages daily, and VIP gets the most.</p>
+            <p>*{girl.name} pouts* That is all your free messages for today. Connect a wallet to keep going, more free messages daily, and VIP gets the most.</p>
             <WalletConnect onConnected={(s) => { setSession(s); setGate(null); }} />
           </div>
         )}
@@ -257,7 +303,7 @@ export default function GnomeChat({
 
       {session && !session.owner && (
         <p className="px-5 pb-2 text-[11px] text-neutral-500">
-          Asking {gnome.name} for a pic in chat costs {usd(picPrice)} in credits.
+          Asking {girl.name} for a pic in chat costs {usd(picPrice)} in credits.
         </p>
       )}
 
@@ -268,7 +314,7 @@ export default function GnomeChat({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value.slice(0, MAX_LEN))}
-          placeholder={`Message ${gnome.name}...`}
+          placeholder={`Message ${girl.name}...`}
           className="flex-1 rounded-full bg-white/5 px-4 py-2 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-1 focus:ring-#d8ab5f"
         />
         <button

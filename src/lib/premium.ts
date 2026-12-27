@@ -47,7 +47,7 @@ export type PremiumKind = "photo" | "clip";
 
 export type PremiumItem = {
   id: number;
-  gnomeId: string;
+  girlId: string;
   kind: PremiumKind;
   title: string;
   category: string | null;
@@ -73,7 +73,7 @@ type ItemRow = {
 
 const mapItem = (r: ItemRow): PremiumItem => ({
   id: Number(r.id),
-  gnomeId: r.gnome_id,
+  girlId: r.gnome_id,
   kind: r.kind,
   title: r.title,
   category: r.category,
@@ -85,7 +85,7 @@ const mapItem = (r: ItemRow): PremiumItem => ({
 });
 
 export async function createItem(
-  gnomeId: string,
+  girlId: string,
   kind: PremiumKind,
   title: string,
   category: string | null,
@@ -96,15 +96,15 @@ export async function createItem(
   await ensureSchema();
   const rows = await db()`
     INSERT INTO premium_items (gnome_id, kind, title, category, media_url, teaser_url, price_nomo)
-    VALUES (${gnomeId}, ${kind}, ${title}, ${category}, ${mediaUrl}, ${teaserUrl}, ${priceNomo})
+    VALUES (${girlId}, ${kind}, ${title}, ${category}, ${mediaUrl}, ${teaserUrl}, ${priceNomo})
     RETURNING *`;
   return mapItem(rows[0] as unknown as ItemRow);
 }
 
-export async function itemsForGnome(gnomeId: string): Promise<PremiumItem[]> {
+export async function itemsForGirl(girlId: string): Promise<PremiumItem[]> {
   await ensureSchema();
   const rows = await db()`
-    SELECT * FROM premium_items WHERE gnome_id = ${gnomeId} AND active ORDER BY kind DESC, created_at ASC`;
+    SELECT * FROM premium_items WHERE gnome_id = ${girlId} AND active ORDER BY kind DESC, created_at ASC`;
   return (rows as unknown as ItemRow[]).map(mapItem);
 }
 

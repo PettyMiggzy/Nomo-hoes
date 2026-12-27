@@ -14,8 +14,8 @@ function db() {
 
 const addr = normalizeWallet;
 
-// Free allowances are per wallet per day across every gnome, so usage is
-// tracked under one bucket rather than per gnome.
+// Free allowances are per wallet per day across every girl, so usage is
+// tracked under the existing '_all' bucket.
 const ALL_GNOMES = "_all";
 
 export async function creditBalance(wallet: string): Promise<number> {
@@ -110,13 +110,13 @@ export async function canSendMessage(
   if ((await creditBalance(wallet)) >= CREDITS_PER_BATCH) return { ok: true };
   return {
     ok: false,
-    reason: `Free messages used up for today. $${CREDITS_PER_BATCH} in credits buys the next ${MESSAGES_PER_BATCH} messages — or grab a VIP Pass for ${PRICING.vipFreeMessages} free a day.`,
+    reason: `Free messages used up for today. $${CREDITS_PER_BATCH} in credits buys the next ${MESSAGES_PER_BATCH} ${MESSAGES_PER_BATCH === 1 ? "message" : "messages"} — or grab a VIP Pass for ${PRICING.vipFreeMessages} free a day.`,
   };
 }
 
 // Counts the message and charges a batch when it starts a new paid block of
 // MESSAGES_PER_BATCH. Returns false if that charge couldn't be covered.
-export async function recordMessage(wallet: string, gnomeId: string): Promise<boolean> {
+export async function recordMessage(wallet: string, girlId: string): Promise<boolean> {
   const free = await freeLimit(wallet);
   const rows = await db()`
     INSERT INTO message_usage (wallet, gnome_id, window_start, messages_used)
@@ -129,7 +129,7 @@ export async function recordMessage(wallet: string, gnomeId: string): Promise<bo
     RETURNING messages_used`;
   const used = Number(rows[0].messages_used);
   if (used > free && (used - free - 1) % MESSAGES_PER_BATCH === 0) {
-    return debitCredits(wallet, CREDITS_PER_BATCH, `chat:${gnomeId}`);
+    return debitCredits(wallet, CREDITS_PER_BATCH, `chat:${girlId}`);
   }
   return true;
 }
@@ -138,7 +138,7 @@ function hashIp(ip: string): string {
   return createHash("sha256").update(`${process.env.JWT_SECRET ?? ""}:${ip}`).digest("hex");
 }
 
-// Reserves one guest message for this IP (shared across all gnomes, 24h
+// Reserves one guest message for this IP (shared across all girls, 24h
 // window). Returns how many remain, or -1 if the limit was already hit.
 export async function consumeGuestMessage(ip: string): Promise<number> {
   const rows = await db()`

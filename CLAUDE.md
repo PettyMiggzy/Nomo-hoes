@@ -1,4 +1,4 @@
-# HOEZ.online — build rules
+# HOEZ.online ï¿½ build rules
 
 Next.js 16 App Router + Tailwind. Dark theme, yellow-400 accent, black bg.
 
@@ -11,4 +11,4 @@ Next.js 16 App Router + Tailwind. Dark theme, yellow-400 accent, black bg.
 18+ NSFW is allowed. Images: call Venice /api/image with model lustify-v8 and safe_mode:false. Use the VENICE_API_KEY in .env.local.
 
 ## Data
-Girls live in src/data/gnomes.ts (6 ids: emily, aliyah, mia, sofia, jazz, luna). Art is at public/gnomes/{id}.webp, teasers/{id}-1..2.webp, gallery/{id}-3..5.webp. Never invent new ids or filenames.
+Girls live in src/data/girls.ts (6 ids: emily, aliyah, mia, sofia, jazz, luna). Art is at public/girls/{id}.webp, teasers/{id}-1..2.webp, gallery/{id}-3..5.webp. Never invent new ids or filenames.

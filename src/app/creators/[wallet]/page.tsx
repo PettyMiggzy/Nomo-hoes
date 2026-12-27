@@ -13,7 +13,7 @@ import { normalizeWallet } from "@/lib/address";
 type Profile = {
   creator: { wallet: `0x${string}`; displayName: string; bio: string | null; avatarUrl: string | null };
   dm: { priceNomo: number; bundles: number[] } | null;
-  posts: { id: number; title: string; category: string | null; gnomeName: string; teaserUrl: string | null; priceNomo: number }[];
+  posts: { id: number; title: string; category: string | null; girlName: string; teaserUrl: string | null; priceNomo: number }[];
 };
 
 
@@ -179,7 +179,7 @@ export default function CreatorProfilePage({ params }: { params: Promise<{ walle
                   <div className="p-3">
                     <p className="truncate text-sm font-bold text-white">{p.title}</p>
                     <p className="text-[11px] text-neutral-500">
-                      {p.gnomeName} · {categoryLabel(p.category)} · {usd(p.priceNomo)}
+                      {p.girlName} · {categoryLabel(p.category)} · {usd(p.priceNomo)}
                     </p>
                   </div>
                 </Link>

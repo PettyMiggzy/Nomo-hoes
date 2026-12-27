@@ -6,7 +6,7 @@ import { CATEGORIES } from "@/lib/categories";
 
 type Item = {
   id: number;
-  gnomeId: string;
+  girlId: string;
   kind: "photo" | "clip";
   title: string;
   category: string | null;
@@ -90,7 +90,7 @@ export default function OwnerPremiumPage() {
               <div className="flex min-w-0 flex-1 flex-col gap-1 text-left text-xs">
                 <p className="truncate text-sm font-bold text-white">{i.title}</p>
                 <p className="text-neutral-500">
-                  {i.gnomeId} · {i.kind}
+                  {i.girlId} · {i.kind}
                 </p>
                 <select
                   value={i.category ?? ""}

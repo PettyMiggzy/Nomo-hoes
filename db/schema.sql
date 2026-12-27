@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS vip_passes (
 );
 
 -- Daily message counts per wallet (gnome_id is '_all' -- one bucket across
--- every gnome), used for free allowances and paid batches.
+-- every girl), used for free allowances and paid batches.
 CREATE TABLE IF NOT EXISTS message_usage (
   wallet        TEXT NOT NULL,
   gnome_id      TEXT NOT NULL,

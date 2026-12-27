@@ -38,7 +38,7 @@ export default async function TokenPage() {
             <span className="font-light">.online</span>
           </Link>
           <nav className="flex gap-5 text-sm font-semibold">
-            <Link href="/gnomes" className="hover:text-[#f7dfa6]">
+            <Link href="/girls" className="hover:text-[#f7dfa6]">
               The Girls
             </Link>
             <Link href="/credits" className="hover:text-[#f7dfa6]">

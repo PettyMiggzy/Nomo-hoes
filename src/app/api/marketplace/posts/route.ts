@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { activeListings, myPurchasedPostIds } from "@/lib/marketplace";
-import { getGnome } from "@/data/gnomes";
+import { getGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { vipUntil } from "@/lib/credits";
 import { normalizeWallet } from "@/lib/address";
@@ -24,8 +24,8 @@ export async function GET() {
       id: l.id,
       title: l.title,
       category: l.category,
-      gnomeId: l.gnomeId,
-      gnomeName: getGnome(l.gnomeId)?.name ?? l.gnomeId,
+      girlId: l.girlId,
+      girlName: getGirl(l.girlId)?.name ?? l.girlId,
       kind: l.kind,
       creatorName: l.creatorName,
       creatorAvatar: l.creatorAvatar,

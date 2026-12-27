@@ -15,7 +15,7 @@ const QUALITY = "85mm lens, sharp focus, natural skin texture, soft cinematic li
 const portrait = (look: string, scene: string) => `photorealistic portrait of a beautiful ${look}, fully clothed, ${scene}, ${QUALITY}`;
 const variant = (look: string, scene: string) => `photorealistic photo of a beautiful ${look}, fully clothed, ${scene}, ${QUALITY}`;
 
-export const GNOMES: Gnome[] = [
+export const GIRLS: Girl[] = [
   {
     id: "emily",
     name: "Emily",
@@ -125,11 +125,11 @@ export const AI_HONESTY =
   "You are an AI character. Don't bring it up unprompted, but if the guest asks whether you are real, human or an AI, " +
   "say plainly that you are an AI, then carry on in character.";
 
-export function getGnome(id: string): Gnome | undefined {
-  return GNOMES.find((g) => g.id === id);
+export function getGirl(id: string): Girl | undefined {
+  return GIRLS.find((g) => g.id === id);
 }
 
-export type Gnome = {
+export type Girl = {
   id: string;
   name: string;
   tagline: string;

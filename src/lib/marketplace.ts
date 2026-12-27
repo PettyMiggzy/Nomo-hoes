@@ -94,7 +94,7 @@ export type PostStatus = "pending" | "approved" | "rejected";
 export type CreatorPost = {
   id: number;
   creatorWallet: string;
-  gnomeId: string;
+  girlId: string;
   title: string;
   category: string | null;
   kind: "photo" | "clip";
@@ -125,7 +125,7 @@ function mapPost(r: PostRow): CreatorPost {
   return {
     id: Number(r.id),
     creatorWallet: r.creator_wallet,
-    gnomeId: r.gnome_id,
+    girlId: r.gnome_id,
     title: r.title,
     category: r.category,
     kind: r.kind,
@@ -140,7 +140,7 @@ function mapPost(r: PostRow): CreatorPost {
 
 export async function createPendingPost(
   creatorWallet: string,
-  gnomeId: string,
+  girlId: string,
   title: string,
   category: string,
   scene: string,
@@ -151,7 +151,7 @@ export async function createPendingPost(
   await ensureSchema();
   const rows = await db()`
     INSERT INTO creator_posts (creator_wallet, gnome_id, title, category, scene, image_url, teaser_url, price_nomo)
-    VALUES (${addr(creatorWallet)}, ${gnomeId}, ${title}, ${category}, ${scene}, ${imageUrl}, ${teaserUrl}, ${priceNomo})
+    VALUES (${addr(creatorWallet)}, ${girlId}, ${title}, ${category}, ${scene}, ${imageUrl}, ${teaserUrl}, ${priceNomo})
     RETURNING id, creator_wallet, gnome_id, title, category, kind, scene, image_url, teaser_url, price_nomo, status, created_at`;
   return mapPost(rows[0] as unknown as PostRow);
 }

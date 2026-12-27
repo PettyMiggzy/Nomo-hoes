@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 type Post = {
   id: number;
   creatorWallet: string;
-  gnomeId: string;
+  girlId: string;
   title: string;
   kind: "photo" | "clip";
   scene: string;

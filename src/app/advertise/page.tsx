@@ -99,8 +99,8 @@ export default function AdvertisePage() {
         <Link href="/" className="text-lg font-black tracking-tight">
           HOEZ.online
         </Link>
-        <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
-          ← All Gnomes
+        <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+          ← All Girls
         </Link>
       </nav>
 
@@ -111,7 +111,7 @@ export default function AdvertisePage() {
           </span>
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Advertise on HOEZ</h1>
           <p className="mx-auto mt-3 max-w-sm text-balance text-sm text-neutral-400">
-            Your image or short video, right next to every gnome chat, for {p?.adDays ?? 7} days.
+            Your image or short video, right next to every girl chat, for {p?.adDays ?? 7} days.
           </p>
         </div>
 

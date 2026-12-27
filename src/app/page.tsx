@@ -2,14 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import WalletConnect from "@/components/WalletConnect";
-import { GNOMES } from "@/data/gnomes";
+import { GIRLS } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance, vipUntil } from "@/lib/credits";
 import { PRICING, packPerks, fmt } from "@/lib/pricing";
 
 const TELEGRAM = "https://t.me/solhoez";
 const HO_CA = process.env.HOEZ_CONTRACT;
-const CHAT_HREF = "/gnomes/emily";
+const CHAT_HREF = "/girls/emily";
 
 const GOLD_BUTTON =
   "bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] font-bold text-[#100d08] transition hover:brightness-110";
@@ -70,11 +70,11 @@ function Trio({ ids, sizes }: { ids: { id: string; position: string }[]; sizes: 
   return (
     <div className="absolute inset-0 flex">
       {ids.map(({ id, position }) => {
-        const creator = GNOMES.find((gnome) => gnome.id === id);
+        const creator = GIRLS.find((girl) => girl.id === id);
         return (
-          <Link key={id} href={"/gnomes/" + id} className="relative min-w-0 flex-1">
+          <Link key={id} href={"/girls/" + id} className="relative min-w-0 flex-1">
             <Image
-              src={"/gnomes/gallery/" + id + "-3.webp"}
+              src={"/girls/gallery/" + id + "-3.webp"}
               alt={creator?.name ?? id}
               fill
               sizes={sizes}
@@ -114,10 +114,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const query = param("q").trim().toLowerCase();
   const hair = param("hair");
   const sort = param("sort");
-  const creators = GNOMES.filter(
-    (gnome) =>
-      (gnome.name + " " + gnome.tagline).toLowerCase().includes(query) &&
-      (!hair || HAIR[gnome.id] === hair),
+  const creators = GIRLS.filter(
+    (girl) =>
+      (girl.name + " " + girl.tagline).toLowerCase().includes(query) &&
+      (!hair || HAIR[girl.id] === hair),
   );
   if (sort === "name") creators.sort((a, b) => a.name.localeCompare(b.name));
 
@@ -136,7 +136,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const sideLinks = [
     { label: "Discover Creators", href: "#creators", icon: "search", active: true },
     { label: "My Messages", href: "/messages", icon: "chat" },
-    { label: "The Girls", href: "/gnomes", icon: "user" },
+    { label: "The Girls", href: "/girls", icon: "user" },
     { label: "Marketplace", href: "/marketplace", icon: "bag" },
     { label: "Subscriptions", href: "/credits", icon: "crown" },
     { label: "Creator Profile", href: "/creator", icon: "image" },
@@ -147,7 +147,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     { icon: "chat", value: dailyFree, label: "Free messages a day" },
     { icon: "wallet", value: credits ?? "—", label: "Your credits" },
     { icon: "crown", value: vip ? "Active" : "Off", label: "VIP Pass" },
-    { icon: "user", value: GNOMES.length, label: "Girls to chat with" },
+    { icon: "user", value: GIRLS.length, label: "Girls to chat with" },
   ] as const;
 
   const plans = [
@@ -196,9 +196,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   ] as const;
 
   const contentLinks = [
-    { icon: "user", label: "Portraits", count: GNOMES.length, href: "/gnomes" },
-    { icon: "image", label: "Teasers", count: GNOMES.length * 2, href: CHAT_HREF },
-    { icon: "lock", label: "Gallery", count: GNOMES.length * 3, href: CHAT_HREF },
+    { icon: "user", label: "Portraits", count: GIRLS.length, href: "/girls" },
+    { icon: "image", label: "Teasers", count: GIRLS.length * 2, href: CHAT_HREF },
+    { icon: "lock", label: "Gallery", count: GIRLS.length * 3, href: CHAT_HREF },
     { icon: "bag", label: "Marketplace", count: null, href: "/marketplace" },
   ] as const;
 
@@ -219,7 +219,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
             {[
               { label: "Home", href: "/" },
-              { label: "The Girls", href: "/gnomes" },
+              { label: "The Girls", href: "/girls" },
               { label: "Private Chat", href: CHAT_HREF },
               { label: "VIP", href: "/credits" },
               { label: "$HO", href: "/token" },
@@ -259,7 +259,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <nav aria-label="Mobile navigation" className="order-last flex w-full gap-2 overflow-x-auto border-t border-white/10 pt-2 text-sm lg:hidden">
             {[
               { label: "Home", href: "/" },
-              { label: "The Girls", href: "/gnomes" },
+              { label: "The Girls", href: "/girls" },
               { label: "Private Chat", href: CHAT_HREF },
               { label: "VIP", href: "/credits" },
               { label: "$HO", href: "/token" },
@@ -309,7 +309,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   Discover Creators
                 </Link>
                 <Link
-                  href="/gnomes"
+                  href="/girls"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#f7dfa6]/60 bg-black/45 px-5 py-3 text-sm font-semibold transition hover:bg-black/70 sm:px-6 sm:text-base"
                 >
                   Meet the Girls <span aria-hidden="true">&rarr;</span>
@@ -344,7 +344,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               <dl className="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
                 {[
                   { value: dailyFree, label: "Free / day" },
-                  { value: GNOMES.length, label: "Girls" },
+                  { value: GIRLS.length, label: "Girls" },
                   { value: credits ?? "—", label: "Credits" },
                 ].map((stat) => (
                   <div key={stat.label} className="flex min-w-0 flex-col-reverse px-1">
@@ -371,7 +371,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 ))}
               </nav>
               <Link
-                href="/gnomes"
+                href="/girls"
                 className="mt-auto flex gap-3 rounded-xl border border-[#d8ab5f]/35 bg-[#d8ab5f]/[0.06] p-3 transition hover:bg-[#d8ab5f]/10"
               >
                 <Icon name="gift" className="h-7 w-7 shrink-0 text-[#f7dfa6]" />
@@ -396,7 +396,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                       Featured Creators
                     </h2>
                   </div>
-                  <Link href="/gnomes" className="text-sm font-semibold text-neutral-300 transition hover:text-[#f7dfa6]">
+                  <Link href="/girls" className="text-sm font-semibold text-neutral-300 transition hover:text-[#f7dfa6]">
                     View all creators &rarr;
                   </Link>
                 </div>
@@ -415,12 +415,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                         className="group overflow-hidden rounded-2xl border border-white/10 bg-[#111113] transition duration-200 hover:-translate-y-0.5 hover:border-[#d8ab5f]/65 hover:shadow-[0_18px_45px_rgba(216,171,95,.12)]"
                       >
                         <Link
-                          href={"/gnomes/" + creator.id}
+                          href={"/girls/" + creator.id}
                           aria-label={"View " + creator.name}
                           className="relative block aspect-[4/5] overflow-hidden bg-neutral-900"
                         >
                           <Image
-                            src={"/gnomes/" + creator.id + ".webp"}
+                            src={"/girls/" + creator.id + ".webp"}
                             alt={creator.name}
                             fill
                             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 28vw, (min-width: 640px) 42vw, 48vw"
@@ -435,7 +435,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           <div className="flex min-h-12 items-start justify-between gap-2">
                             <div className="min-w-0">
                               <Link
-                                href={"/gnomes/" + creator.id}
+                                href={"/girls/" + creator.id}
                                 className="text-base font-bold transition hover:text-[#f7dfa6] sm:text-lg"
                               >
                                 {creator.name}
@@ -450,14 +450,14 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           </div>
                           <div className="mt-3 grid grid-cols-2 gap-2">
                             <Link
-                              href={"/gnomes/" + creator.id}
+                              href={"/girls/" + creator.id}
                               className={"flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs " + GOLD_BUTTON}
                             >
                               <Icon name="chat" className="h-3.5 w-3.5" />
                               Chat
                             </Link>
                             <Link
-                              href={"/gnomes/" + creator.id}
+                              href={"/girls/" + creator.id}
                               className="flex items-center justify-center gap-1.5 rounded-lg border border-[#d8ab5f]/40 px-2 py-2 text-xs font-semibold text-neutral-200 transition hover:bg-[#d8ab5f]/10"
                             >
                               <Icon name="lock" className="h-3.5 w-3.5 text-[#f7dfa6]" />
@@ -673,7 +673,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <footer className="mt-8 border-t border-white/10 px-5 py-7 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1600px] flex-col items-center gap-4 text-center text-xs text-neutral-500">
           <nav aria-label="Footer navigation" className="flex flex-wrap justify-center gap-x-5 gap-y-2 font-semibold text-neutral-300">
-            <Link href="/gnomes" className="hover:text-[#f7dfa6]">The Girls</Link>
+            <Link href="/girls" className="hover:text-[#f7dfa6]">The Girls</Link>
             <Link href="/marketplace" className="hover:text-[#f7dfa6]">Marketplace</Link>
             <Link href="/messages" className="hover:text-[#f7dfa6]">Messages</Link>
             <Link href="/security" className="hover:text-[#f7dfa6]">Security</Link>

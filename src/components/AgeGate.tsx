@@ -20,7 +20,7 @@ export default function AgeGate() {
       <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 text-center shadow-2xl">
         <div className="relative h-40 w-full">
           <Image
-            src="/gnomes/emily.webp"
+            src="/girls/emily.webp"
             alt=""
             fill
             sizes="24rem"

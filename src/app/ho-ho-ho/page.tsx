@@ -24,12 +24,12 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://hoez.online"),
   title: "The Club",
   description: DESCRIPTION,
-  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/gnomes/luna.webp"] },
+  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/girls/luna.webp"] },
   twitter: {
     card: "summary_large_image",
     title: "The Club",
     description: DESCRIPTION,
-    images: ["/gnomes/luna.webp"],
+    images: ["/girls/luna.webp"],
   },
 };
 

@@ -25,7 +25,7 @@ export default function ClubVideo({ id, label }: { id: string; label?: string })
     <video
       ref={ref}
       src={`/ho-ho-ho/${id}.mp4`}
-      poster={`/gnomes/${id}.webp`}
+      poster={`/girls/${id}.webp`}
       muted
       loop
       playsInline

@@ -1,19 +1,19 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { activeItems, itemsForGnome, unlockedIds } from "@/lib/premium";
+import { activeItems, itemsForGirl, unlockedIds } from "@/lib/premium";
 import { vipUntil } from "@/lib/credits";
-import { getGnome } from "@/data/gnomes";
+import { getGirl } from "@/data/girls";
 
 export const runtime = "nodejs";
 
-// Public list of premium items -- one gnome's (?gnome=id) or the whole
+// Public list of premium items -- one girl's (?girl=id) or the whole
 // catalog for the marketplace. Only ever exposes the blurred teaser -- the
 // real media URL comes from /api/premium/:id, and only to whoever unlocked
 // it, active VIPs, or the owner.
 export async function GET(request: Request) {
-  const gnome = new URL(request.url).searchParams.get("gnome");
+  const girl = new URL(request.url).searchParams.get("girl");
 
-  const [items, session] = await Promise.all([gnome ? itemsForGnome(gnome) : activeItems(), getSession()]);
+  const [items, session] = await Promise.all([girl ? itemsForGirl(girl) : activeItems(), getSession()]);
   const owned = session && !session.owner ? new Set(await unlockedIds(session.wallet)) : new Set<number>();
   const vip = session && !session.owner ? Boolean(await vipUntil(session.wallet)) : false;
 
@@ -21,8 +21,8 @@ export async function GET(request: Request) {
     vip,
     items: items.map((i) => ({
       id: i.id,
-      gnomeId: i.gnomeId,
-      gnomeName: getGnome(i.gnomeId)?.name ?? i.gnomeId,
+      girlId: i.girlId,
+      girlName: getGirl(i.girlId)?.name ?? i.girlId,
       kind: i.kind,
       title: i.title,
       category: i.category,

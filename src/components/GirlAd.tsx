@@ -4,33 +4,33 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type AdGnome = { id: string; name: string; tagline: string };
+type AdGirl = { id: string; name: string; tagline: string };
 
 const ROTATE_MS = 6000;
 
-export default function GnomeAd({ gnomes }: { gnomes: AdGnome[] }) {
+export default function GirlAd({ girls }: { girls: AdGirl[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused || gnomes.length < 2) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % gnomes.length), ROTATE_MS);
+    if (paused || girls.length < 2) return;
+    const t = setInterval(() => setIndex((i) => (i + 1) % girls.length), ROTATE_MS);
     return () => clearInterval(t);
-  }, [paused, gnomes.length]);
+  }, [paused, girls.length]);
 
-  const g = gnomes[index];
+  const g = girls[index];
   if (!g) return null;
 
   return (
     <Link
-      href={`/gnomes/${g.id}`}
+      href={`/girls/${g.id}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="group relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-pink-500/40 shadow-[0_0_40px_-12px_rgba(236,72,153,0.6)]"
     >
       <Image
         key={g.id}
-        src={`/gnomes/${g.id}.webp`}
+        src={`/girls/${g.id}.webp`}
         alt={g.name}
         fill
         sizes="(min-width: 1024px) 16rem, 45vw"

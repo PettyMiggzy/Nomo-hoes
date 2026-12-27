@@ -16,8 +16,8 @@ type Entry = {
   kind: "photo" | "clip";
   title: string;
   category: string | null;
-  gnomeId: string;
-  gnomeName: string;
+  girlId: string;
+  girlName: string;
   teaserUrl: string | null;
   priceNomo: number;
   createdAt: string;
@@ -29,8 +29,8 @@ type Entry = {
 
 type PremiumRow = {
   id: number;
-  gnomeId: string;
-  gnomeName: string;
+  girlId: string;
+  girlName: string;
   kind: "photo" | "clip";
   title: string;
   category: string | null;
@@ -45,8 +45,8 @@ type ListingRow = {
   kind: "photo" | "clip";
   title: string;
   category: string | null;
-  gnomeId: string;
-  gnomeName: string;
+  girlId: string;
+  girlName: string;
   creatorName: string;
   creatorAvatar: string | null;
   creatorWallet: `0x${string}`;
@@ -74,7 +74,7 @@ export default function MarketplacePage() {
   const [category, setCategory] = useState<string | null>(null);
   const [kind, setKind] = useState<"all" | "photo" | "clip">("all");
   const [source, setSource] = useState<"all" | "official" | "creator">("all");
-  const [gnome, setGnome] = useState<string | null>(null);
+  const [girl, setGirl] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("new");
 
   const load = useCallback(async () => {
@@ -159,9 +159,9 @@ export default function MarketplacePage() {
         (e) =>
           (kind === "all" || e.kind === kind) &&
           (source === "all" || e.source === source) &&
-          (!gnome || e.gnomeId === gnome),
+          (!girl || e.girlId === girl),
       ),
-    [entries, kind, source, gnome],
+    [entries, kind, source, girl],
   );
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -177,9 +177,9 @@ export default function MarketplacePage() {
     return sorted;
   }, [base, category, sort]);
 
-  const gnomes = useMemo(() => {
+  const girls = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const e of entries) seen.set(e.gnomeId, e.gnomeName);
+    for (const e of entries) seen.set(e.girlId, e.girlName);
     return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [entries]);
 
@@ -222,12 +222,12 @@ export default function MarketplacePage() {
       <div>
         <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-neutral-500">Girls</p>
         <select
-          value={gnome ?? ""}
-          onChange={(e) => setGnome(e.target.value || null)}
+          value={girl ?? ""}
+          onChange={(e) => setGirl(e.target.value || null)}
           className="w-full rounded-lg bg-white/5 px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
         >
           <option value="">All girls</option>
-          {gnomes.map(([id, name]) => (
+          {girls.map(([id, name]) => (
             <option key={id} value={id}>
               {name}
             </option>
@@ -247,8 +247,8 @@ export default function MarketplacePage() {
           <Link href="/creator" className="text-sm font-semibold text-emerald-400 hover:text-emerald-300">
             Become a Creator
           </Link>
-          <Link href="/gnomes" className="text-sm font-semibold text-neutral-400 hover:text-white">
-            ← All Gnomes
+          <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+            ← All Girls
           </Link>
         </div>
       </nav>
@@ -257,7 +257,7 @@ export default function MarketplacePage() {
         <div className="flex flex-col items-center text-center">
           <h1 className="text-3xl font-black tracking-tight text-amber-50 sm:text-5xl">Marketplace</h1>
           <p className="mx-auto mt-3 max-w-lg text-balance text-neutral-400">
-            Explicit photos and clips of every gnome, from us and from creators. Unlock with credits, keep forever.
+            Explicit photos and clips of every girl, from us and from creators. Unlock with credits, keep forever.
           </p>
           {!session && (
             <div className="mt-6">
@@ -338,7 +338,7 @@ export default function MarketplacePage() {
                           {/* Server-blurred teaser: the real file never reaches the browser until it's unlocked. */}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={e.teaserUrl ?? `/gnomes/${e.gnomeId}.webp`}
+                            src={e.teaserUrl ?? `/girls/${e.girlId}.webp`}
                             alt=""
                             className="h-full w-full scale-110 object-cover blur-md"
                           />
@@ -358,7 +358,7 @@ export default function MarketplacePage() {
                     </button>
                     <div className="flex flex-1 flex-col gap-1.5 p-3 text-left">
                       <p className="truncate text-sm font-bold text-white">
-                        {e.gnomeName} · <span className="font-normal text-neutral-300">{e.title}</span>
+                        {e.girlName} · <span className="font-normal text-neutral-300">{e.title}</span>
                       </p>
                       <div className="flex items-center gap-2">
                         {e.creatorAvatar ? (

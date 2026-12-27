@@ -1,11 +1,11 @@
-import { getGnome, type Gnome } from "@/data/gnomes";
+import { getGirl, type Girl } from "@/data/girls";
 
 // Posted here the moment it exists. Nothing else reads it as a secret.
 export const HOHOHO_CA = "CA_TBA";
 export const HOHOHO_SYMBOL = "$HO";
 
 // The late-shift room at /ho-ho-ho: six of the girls, working after hours.
-// `id` matches src/data/gnomes.ts and the files in public/ho-ho-ho/.
+// `id` matches src/data/girls.ts and the files in public/ho-ho-ho/.
 const HOSTESSES = [
   {
     id: "jazz",
@@ -61,17 +61,17 @@ export type Hostess = { id: string; name: string; line: string; opener: string }
 
 export function clubHostesses(): Hostess[] {
   return HOSTESSES.map((h) => {
-    const gnome = getGnome(h.id);
-    if (!gnome) throw new Error(`Ho Ho Ho hostess "${h.id}" is missing from gnomes.ts`);
-    return { id: h.id, name: gnome.name, line: h.line, opener: h.opener };
+    const girl = getGirl(h.id);
+    if (!girl) throw new Error(`Ho Ho Ho hostess "${h.id}" is missing from girls.ts`);
+    return { id: h.id, name: girl.name, line: h.line, opener: h.opener };
   });
 }
 
 // The same character, moved to the club, and actually working the room.
-export function clubPersona(gnome: Gnome): string {
-  const hostess = HOSTESSES.find((h) => h.id === gnome.id);
-  if (!hostess) return gnome.persona;
-  const character = gnome.persona.replace(/,? never mention being an AI( or a language model)?\./i, ".");
+export function clubPersona(girl: Girl): string {
+  const hostess = HOSTESSES.find((h) => h.id === girl.id);
+  if (!hostess) return girl.persona;
+  const character = girl.persona.replace(/,? never mention being an AI( or a language model)?\./i, ".");
   return [
     character,
     `Tonight you are a hostess at the club, an after-hours members' room for adults.`,
