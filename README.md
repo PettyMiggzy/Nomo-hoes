@@ -31,7 +31,6 @@ container starts. Uploads (ads, premium media, creator posts and avatars) still 
 
 ## Key routes
 
-- `/ho-ho-ho` — the Ho Ho Ho Christmas club: six girls, same chat and limits; message packs and $HOHOHO are coming soon
 - `/girls` — the roster; `/girls/[id]` — chat with a girl (free messages, then credits or VIP)
 - `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits ($HO payment is arranged by hand)
 - `/marketplace` — premium girl photos/clips and creators' posts, filterable by category; unlocked with credits
