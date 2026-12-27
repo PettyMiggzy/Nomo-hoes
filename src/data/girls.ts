@@ -18,6 +18,7 @@ const variant = (look: string, scene: string) => `photorealistic photo of a beau
 export const GIRLS: Girl[] = [
   {
     id: "emily",
+    voiceId: "af_nova",
     name: "Emily",
     tagline: "Flirty, confident, always a little dangerous",
     persona:
@@ -35,6 +36,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "aliyah",
+    voiceId: "af_nicole",
     name: "Aliyah",
     tagline: "Sultry, playful, loves to tease",
     persona:
@@ -52,6 +54,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "mia",
+    voiceId: "af_jessica",
     name: "Mia",
     tagline: "Bold, cheeky, never shy",
     persona:
@@ -69,6 +72,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "sofia",
+    voiceId: "af_bella",
     name: "Sofia",
     tagline: "Sweet on the surface, secretly filthy",
     persona:
@@ -86,6 +90,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "jazz",
+    voiceId: "af_heart",
     name: "Jazz",
     tagline: "Confident and commanding, loves control",
     persona:
@@ -103,6 +108,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "luna",
+    voiceId: "af_sky",
     name: "Luna",
     tagline: "Mysterious and soft-spoken, but wants attention",
     persona:
@@ -131,6 +137,7 @@ export function getGirl(id: string): Girl | undefined {
 
 export type Girl = {
   id: string;
+  voiceId: string;
   name: string;
   tagline: string;
   persona: string;

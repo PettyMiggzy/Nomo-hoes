@@ -6,8 +6,10 @@ import type { Hostess } from "@/data/hohoho";
 import { usd } from "@/lib/money";
 import ClubVideo from "./ClubVideo";
 import styles from "./club.module.css";
+import { voiceDuration, voiceText } from "@/lib/voiceText";
+import { disposeVoiceAudio, finishVoiceAudio, pauseVoiceAudio, playVoiceAudio } from "@/lib/voicePlayback";
 
-type Message = { role: "user" | "assistant"; content: string; image?: string };
+type Message = { role: "user" | "assistant"; content: string; image?: string; voiceSignature?: string };
 type Talks = Record<string, Message[]>;
 type Stats = { freeMessagesRemaining: number; creditsAvailable: number };
 type Gate = { kind: "guest" } | { kind: "credits"; detail: string };
@@ -55,8 +57,14 @@ export default function ClubRooms({
   const [failed, setFailed] = useState<string | null>(null);
   const [gate, setGate] = useState<Gate | null>(null);
   const [status, setStatus] = useState(`${guestFree} free a day`);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [voiceDurations, setVoiceDurations] = useState<Record<string, number>>({});
+  const [speechError, setSpeechError] = useState<string | null>(null);
   const roomRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const voiceAudio = useRef(new Map<string, HTMLAudioElement>());
+  const voiceUrls = useRef(new Map<string, string>());
 
   const talk = talks[who.id] ?? [];
 
@@ -127,7 +135,12 @@ export default function ClubRooms({
       }
       if (!res.ok || !data.reply) throw new Error();
 
-      update(id, [...next, { role: "assistant", content: data.reply, image: data.image ?? undefined }]);
+      update(id, [...next, {
+        role: "assistant",
+        content: data.reply,
+        image: data.image ?? undefined,
+        voiceSignature: typeof data.voiceSignature === "string" ? data.voiceSignature : undefined,
+      }]);
       if (typeof data.guestRemaining === "number") setStatus(`${data.guestRemaining} free left today`);
       const stats: Stats | undefined = data.stats;
       if (stats) {
@@ -144,6 +157,71 @@ export default function ClubRooms({
       setTyping(null);
     }
   };
+
+  const toggleReplyAudio = async (text: string, id: string, signature: string) => {
+    if (!voiceText(text)) return;
+    const key = `${id}:${signature}`;
+    setSpeechError(null);
+    const existing = voiceAudio.current.get(key);
+    if (existing && speakingKey === key && !existing.paused) {
+      pauseVoiceAudio(existing);
+      setSpeakingKey(null);
+      return;
+    }
+    if (existing) {
+      if (existing.ended) existing.currentTime = 0;
+      setSpeakingKey(key);
+      try {
+        await playVoiceAudio(existing, () => setSpeakingKey((current) => current === key ? null : current));
+      } catch {
+        setSpeakingKey(null);
+        setSpeechError("Tap play again to start this reply.");
+      }
+      return;
+    }
+    setLoadingKey(key);
+    try {
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ girlId: id, text, signature }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "This reply could not be played. Try again.");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const audio = new Audio(url);
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.addEventListener("loadedmetadata", () => {
+        if (Number.isFinite(audio.duration)) setVoiceDurations((current) => ({ ...current, [key]: audio.duration }));
+      }, { once: true });
+      audio.addEventListener("ended", () => {
+        finishVoiceAudio(audio);
+        setSpeakingKey((current) => current === key ? null : current);
+      });
+      audio.addEventListener("error", () => {
+        finishVoiceAudio(audio);
+        setSpeakingKey((current) => current === key ? null : current);
+        setSpeechError("This reply could not be played. Try again.");
+      });
+      voiceAudio.current.set(key, audio);
+      voiceUrls.current.set(key, url);
+      setSpeakingKey(key);
+      await playVoiceAudio(audio, () => setSpeakingKey((current) => current === key ? null : current));
+    } catch (error) {
+      setSpeakingKey(null);
+      setSpeechError(error instanceof Error ? error.message : "This reply could not be played. Try again.");
+    } finally {
+      setLoadingKey((current) => current === key ? null : current);
+    }
+  };
+
+  useEffect(() => () => {
+    for (const audio of voiceAudio.current.values()) disposeVoiceAudio(audio);
+    for (const url of voiceUrls.current.values()) URL.revokeObjectURL(url);
+  }, []);
 
   return (
     <>
@@ -216,8 +294,24 @@ export default function ClubRooms({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.image} alt={`Private pic from ${who.name}`} />
                   )}
+                  {!m.image && m.voiceSignature && voiceText(m.content) && (
+                    <span className="mt-1 flex items-center gap-2 text-[10px] text-neutral-400">
+                      <button
+                        type="button"
+                        onClick={() => void toggleReplyAudio(m.content, who.id, m.voiceSignature!)}
+                        disabled={loadingKey === `${who.id}:${m.voiceSignature}`}
+                        aria-label={loadingKey === `${who.id}:${m.voiceSignature}` ? "Loading voice" : speakingKey === `${who.id}:${m.voiceSignature}` ? "Pause reply" : "Play reply"}
+                        aria-pressed={speakingKey === `${who.id}:${m.voiceSignature}`}
+                        className="rounded px-1.5 py-0.5 font-bold text-[#f7dfa6] hover:bg-amber-300/10 disabled:opacity-50"
+                      >
+                        {loadingKey === `${who.id}:${m.voiceSignature}` ? "loading…" : speakingKey === `${who.id}:${m.voiceSignature}` ? "pause" : "play"}
+                      </button>
+                      <span className="tabular-nums">{voiceDuration(voiceDurations[`${who.id}:${m.voiceSignature}`])}</span>
+                    </span>
+                  )}
                 </p>
               ))}
+              {speechError && <p className={styles.typing} role="status">{speechError}</p>}
               {typing === who.id && <p className={styles.typing}>{who.name} is typing…</p>}
               {failed === who.id && <p className={styles.typing}>She didn&apos;t catch that. Try sending it again.</p>}
               {gate?.kind === "guest" && (

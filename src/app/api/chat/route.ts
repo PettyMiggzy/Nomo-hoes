@@ -13,6 +13,7 @@ import {
 import { veniceChat, veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING, fmt } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
+import { signVoiceReply } from "@/lib/voice";
 
 export const runtime = "nodejs";
 
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
   }
 
   const lastUser = [...trimmed].reverse().find((m) => m.role === "user")?.content ?? "";
+  const imageRequest = wantsPicture(lastUser);
 
   if (!session) {
     const ip = clientIp(request);
@@ -88,9 +90,9 @@ export async function POST(request: Request) {
     try {
       const { reply, costUsd } = await veniceChat(persona, trimmed);
       await logUsage(null, "chat", false, costUsd);
-      const image = wantsPicture(lastUser) ? await tryImage(girl.id) : null;
+      const image = imageRequest ? await tryImage(girl.id) : null;
       if (image) await logUsage(null, "image", false, IMAGE_COST_USD);
-      return NextResponse.json({ reply, image, guestRemaining: remaining });
+      return NextResponse.json({ reply, image, guestRemaining: remaining, voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
     } catch (e) {
       console.error("Venice chat error", e);
       await refundGuestMessage(ip);
@@ -124,13 +126,13 @@ export async function POST(request: Request) {
 
   await logUsage(session.wallet, "chat", !wasFree && !session.owner, costUsd);
 
-  if (session.owner) return NextResponse.json({ reply });
+  if (session.owner) return NextResponse.json({ reply, voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
 
   await recordMessage(session.wallet, girl.id);
 
   // Charge first so parallel messages can't overspend; refund if no picture came out.
   let image: string | null = null;
-  if (wantsPicture(lastUser)) {
+  if (imageRequest) {
     const price = PRICING.creditsPerImage;
     if (!(await debitCredits(session.wallet, price, `image:${girl.id}`))) {
       reply += `\n\n*Private pics cost ${fmt(price)} in credits. Top up to get one.*`;
@@ -142,5 +144,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return NextResponse.json({ reply, image, stats: await usageStats(session.wallet) });
+  return NextResponse.json({ reply, image, stats: await usageStats(session.wallet), voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
 }

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usd } from "@/lib/money";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import WalletConnect, { type SessionInfo } from "./WalletConnect";
 import type { Girl } from "@/data/girls";
+import { voiceDuration, voiceText } from "@/lib/voiceText";
+import { disposeVoiceAudio, finishVoiceAudio, pauseVoiceAudio, playVoiceAudio } from "@/lib/voicePlayback";
 
-type Message = { role: "user" | "assistant"; content: string; image?: string };
+type Message = { role: "user" | "assistant"; content: string; image?: string; voiceSignature?: string };
 type Stats = {
   freeMessagesRemaining: number;
   creditsAvailable: number;
@@ -15,8 +17,6 @@ type Stats = {
 };
 
 const MAX_LEN = 500;
-const BARS = [4, 9, 14, 7, 18, 11, 22, 6, 13, 9, 17, 5, 10, 15, 7];
-
 export default function GirlChat({
   girl,
   guestFree,
@@ -41,9 +41,12 @@ export default function GirlChat({
   const [gateDetail, setGateDetail] = useState<string | null>(null);
   const [scene, setScene] = useState("");
   const [picPending, setPicPending] = useState(false);
-  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const [loadingKey, setLoadingKey] = useState<string | null>(null);
+  const [voiceDurations, setVoiceDurations] = useState<Record<string, number>>({});
   const [speechError, setSpeechError] = useState<string | null>(null);
-  const speechToken = useRef(0);
+  const voiceAudio = useRef(new Map<string, HTMLAudioElement>());
+  const voiceUrls = useRef(new Map<string, string>());
   const listRef = useRef<HTMLDivElement>(null);
 
   const scrollDown = () =>
@@ -122,7 +125,12 @@ export default function GirlChat({
         return;
       }
 
-      setMessages((cur) => [...cur, { role: "assistant", content: data.reply ?? "...", image: data.image ?? undefined }]);
+      setMessages((cur) => [...cur, {
+        role: "assistant",
+        content: data.reply ?? "...",
+        image: data.image ?? undefined,
+        voiceSignature: typeof data.voiceSignature === "string" ? data.voiceSignature : undefined,
+      }]);
       if (data.stats) setStats(data.stats);
       if (typeof data.guestRemaining === "number") setGuestRemaining(data.guestRemaining);
     } catch {
@@ -135,35 +143,71 @@ export default function GirlChat({
     }
   };
 
-  const toggleReplyAudio = (text: string, index: number) => {
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      setSpeechError("Audio playback is not available in this browser.");
-      return;
-    }
-
+  const toggleReplyAudio = async (text: string, signature: string) => {
+    const speech = voiceText(text);
+    if (!speech) return;
+    const key = `${girl.id}:${signature}`;
     setSpeechError(null);
-    const speech = window.speechSynthesis;
-    const token = ++speechToken.current;
-    if (speakingIndex === index && speech.speaking) {
-      speech.cancel();
-      setSpeakingIndex(null);
+    const existing = voiceAudio.current.get(key);
+    if (existing && speakingKey === key && !existing.paused) {
+      pauseVoiceAudio(existing);
+      setSpeakingKey(null);
       return;
     }
-
-    speech.cancel();
-    const utterance = new SpeechSynthesisUtterance(text.replace(/\*([^*]+)\*/g, "$1"));
-    utterance.onend = () => {
-      if (speechToken.current === token) setSpeakingIndex(null);
-    };
-    utterance.onerror = () => {
-      if (speechToken.current === token) {
-        setSpeakingIndex(null);
-        setSpeechError("This reply could not be played. Try again.");
+    if (existing) {
+      if (existing.ended) existing.currentTime = 0;
+      setSpeakingKey(key);
+      try {
+        await playVoiceAudio(existing, () => setSpeakingKey((current) => current === key ? null : current));
+      } catch {
+        setSpeakingKey(null);
+        setSpeechError("Tap play again to start this reply.");
       }
-    };
-    setSpeakingIndex(index);
-    speech.speak(utterance);
+      return;
+    }
+    setLoadingKey(key);
+    try {
+      const res = await fetch("/api/voice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ girlId: girl.id, text, signature }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.error === "string" ? data.error : "This reply could not be played. Try again.");
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const audio = new Audio(url);
+      audio.preload = "auto";
+      audio.setAttribute("playsinline", "");
+      audio.addEventListener("loadedmetadata", () => {
+        if (Number.isFinite(audio.duration)) setVoiceDurations((current) => ({ ...current, [key]: audio.duration }));
+      }, { once: true });
+      audio.addEventListener("ended", () => {
+        finishVoiceAudio(audio);
+        setSpeakingKey((current) => current === key ? null : current);
+      });
+      audio.addEventListener("error", () => {
+        finishVoiceAudio(audio);
+        setSpeakingKey((current) => current === key ? null : current);
+        setSpeechError("This reply could not be played. Try again.");
+      });
+      voiceAudio.current.set(key, audio);
+      voiceUrls.current.set(key, url);
+      setSpeakingKey(key);
+      await playVoiceAudio(audio, () => setSpeakingKey((current) => current === key ? null : current));
+    } catch (error) {
+      setSpeakingKey(null);
+      setSpeechError(error instanceof Error ? error.message : "This reply could not be played. Try again.");
+    } finally {
+      setLoadingKey((current) => current === key ? null : current);
+    }
   };
+
+  useEffect(() => () => {
+    for (const audio of voiceAudio.current.values()) disposeVoiceAudio(audio);
+    for (const url of voiceUrls.current.values()) URL.revokeObjectURL(url);
+  }, []);
 
   const freeLeft = session ? stats?.freeMessagesRemaining ?? null : guestRemaining;
   const freeMax = session ? null : guestFree;
@@ -202,27 +246,19 @@ export default function GirlChat({
           {m.image && (
             <img src={m.image} alt={`Private pic from ${girl.name}`} className="mt-2 w-full rounded-xl" />
           )}
-          {!m.image && (
+          {!m.image && m.voiceSignature && voiceText(m.content) && (
             <div className="mt-2 flex items-center gap-1.5 text-neutral-400">
               <button
                 type="button"
-                onClick={() => toggleReplyAudio(m.content, i)}
-                aria-label={speakingIndex === i ? "Stop reading reply" : "Read reply aloud"}
-                aria-pressed={speakingIndex === i}
+                onClick={() => void toggleReplyAudio(m.content, m.voiceSignature!)}
+                aria-label={loadingKey === `${girl.id}:${m.voiceSignature}` ? "Loading voice" : speakingKey === `${girl.id}:${m.voiceSignature}` ? "Pause reply" : "Play reply"}
+                aria-pressed={speakingKey === `${girl.id}:${m.voiceSignature}`}
+                disabled={loadingKey === `${girl.id}:${m.voiceSignature}`}
                 className="rounded px-1 py-0.5 text-[10px] font-semibold text-[#f7dfa6] transition hover:bg-[#d8ab5f]/10"
               >
-                {speakingIndex === i ? "stop" : "play"}
+                {loadingKey === `${girl.id}:${m.voiceSignature}` ? "loading…" : speakingKey === `${girl.id}:${m.voiceSignature}` ? "pause" : "play"}
               </button>
-              <div className="flex h-4 items-center gap-[2px]">
-                {BARS.map((h, n) => (
-                  <span
-                    key={n}
-                    className={"w-[2px] rounded-full " + (speakingIndex === i ? "bg-[#d8ab5f]" : "bg-neutral-500")}
-                    style={{ height: `${h}px` }}
-                  />
-                ))}
-              </div>
-              <span className="ml-auto text-[10px] tabular-nums text-neutral-500">0:0{2 + (i % 6)}</span>
+              <span className="text-[10px] tabular-nums text-neutral-500">{voiceDuration(voiceDurations[`${girl.id}:${m.voiceSignature}`])}</span>
             </div>
           )}
         </div>
