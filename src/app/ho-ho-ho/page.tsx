@@ -24,12 +24,19 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://hoez.online"),
   title: "The Club",
   description: DESCRIPTION,
-  openGraph: { title: "The Club", description: DESCRIPTION, images: ["/girls/luna.webp"] },
+  openGraph: {
+    title: "The Club",
+    description: DESCRIPTION,
+    url: "https://hoez.online/ho-ho-ho",
+    siteName: "HOEZ.online",
+    type: "website",
+    images: [{ url: "/hoez/og.png", width: 1200, height: 630, alt: "HOEZ.online — 18+ AI Companions" }],
+  },
   twitter: {
     card: "summary_large_image",
     title: "The Club",
     description: DESCRIPTION,
-    images: ["/girls/luna.webp"],
+    images: [{ url: "/hoez/og.png", width: 1200, height: 630, alt: "HOEZ.online — 18+ AI Companions" }],
   },
 };
 
