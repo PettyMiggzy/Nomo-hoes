@@ -11,7 +11,8 @@ export const runtime = "nodejs";
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const cfg = paymentConfig(chainOf(session.wallet) ?? "evm");
+  const chain = chainOf(session.wallet);
+  const cfg = chain ? paymentConfig(chain) : null;
   const [balance, vip] = session.owner
     ? [null, null]
     : await Promise.all([creditBalance(session.wallet), vipUntil(session.wallet)]);
@@ -19,12 +20,13 @@ export async function GET() {
     creditsAvailable: balance,
     vipUntil: vip?.toISOString() ?? null,
     owner: session.owner,
-    chain: cfg.chain,
-    treasury: cfg.treasury,
-    token: cfg.token,
+    guest: chain === null,
+    chain,
+    treasury: cfg?.treasury ?? null,
+    token: cfg?.token ?? null,
     chainId: CHAIN_ID,
-    chainName: cfg.chain === "sol" ? "Solana" : "Robinhood Chain",
-    explorerUrl: cfg.chain === "sol" ? "https://solscan.io" : "https://robinhoodchain.blockscout.com",
+    chainName: cfg?.chain === "sol" ? "Solana" : "Robinhood Chain",
+    explorerUrl: cfg?.chain === "sol" ? "https://solscan.io" : "https://robinhoodchain.blockscout.com",
     pricing: {
       packs: PRICING.packs,
       vipPriceCredits: PRICING.vipPriceCredits,

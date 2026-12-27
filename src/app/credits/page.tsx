@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useState, type FormEvent } from "react";
+import QRCode from "qrcode";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import { connectEthereumWallet, ensureChain, sendTokenTransfer } from "@/lib/walletTx";
 import { usd } from "@/lib/money";
@@ -10,7 +12,8 @@ type Config = {
   creditsAvailable: number | null;
   vipUntil: string | null;
   owner: boolean;
-  chain: "evm" | "sol";
+  guest?: boolean;
+  chain: "evm" | "sol" | null;
   treasury: string | null;
   token: string | null;
   chainId: number;
@@ -28,6 +31,25 @@ type Config = {
   };
 };
 
+type GuestOrder = {
+  id: string;
+  packName: string;
+  chain: "evm" | "sol";
+  asset: "USDG" | "USDC";
+  token: string;
+  treasury: string;
+  amountBase: string;
+  amount: number;
+  priceCredits: number;
+  status: "open" | "expired" | "processing" | "paid";
+  transactionId: string | null;
+  createdAt: string;
+  openUntil: string;
+  reserveUntil: string;
+  paidAt: string | null;
+  creditsAvailable: number;
+};
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
 const PENDING_TX_KEY = "hoez:credits-pending-tx";
@@ -41,6 +63,16 @@ export default function CreditsPage() {
   const [solAsset, setSolAsset] = useState<"USDG" | "USDC">("USDG");
   const [status, setStatus] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [guestRecoveryCode, setGuestRecoveryCode] = useState("");
+  const [recoveryInput, setRecoveryInput] = useState("");
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [guestChain, setGuestChain] = useState<"evm" | "sol">("sol");
+  const [guestAsset, setGuestAsset] = useState<"USDG" | "USDC">("USDG");
+  const [guestPack, setGuestPack] = useState("");
+  const [guestOrder, setGuestOrder] = useState<GuestOrder | null>(null);
+  const [guestQr, setGuestQr] = useState("");
+  const [clockNow, setClockNow] = useState(0);
 
   const loadConfig = async () => {
     const res = await fetch("/api/credits");
@@ -48,7 +80,151 @@ export default function CreditsPage() {
     const c: Config = await res.json();
     setConfig(c);
     setAmount(c.pricing.packs[0]?.usd ?? 5);
+    setGuestPack(c.pricing.packs[0]?.name ?? "");
   };
+
+  useEffect(() => {
+    const timer = setInterval(() => setClockNow(Date.now()), 1_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const restore = async () => {
+      const res = await fetch("/api/auth");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!cancelled && typeof data.wallet === "string") {
+        setSession({ wallet: data.wallet, owner: data.owner === true });
+        await loadConfig();
+      }
+    };
+    void restore().catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const createGuest = async () => {
+    setAuthBusy(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/guest", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not create a guest account.");
+      setGuestRecoveryCode(String(data.recoveryCode));
+      setSession({ wallet: String(data.wallet), owner: false });
+      await loadConfig();
+      setStatus("Guest account ready. Save your recovery code now.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not create a guest account.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const recoverGuest = async (event: FormEvent) => {
+    event.preventDefault();
+    setAuthBusy(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/guest/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recoveryCode: recoveryInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not sign in.");
+      setRecoveryInput("");
+      setShowRecovery(false);
+      setSession({ wallet: String(data.wallet), owner: false });
+      await loadConfig();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not sign in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const loadGuestOrders = async () => {
+    const res = await fetch("/api/guest/orders");
+    if (!res.ok) return;
+    const data = await res.json();
+    const orders = Array.isArray(data.orders) ? data.orders as GuestOrder[] : [];
+    const active = orders.find((item) => item.status !== "paid" && Date.now() < new Date(item.reserveUntil).getTime());
+    let stored: string | null = null;
+    try { stored = localStorage.getItem("hoez:guest-order"); } catch { /* Browser storage may be disabled. */ }
+    const selected = active ?? orders.find((item) => item.id === stored) ?? orders[0] ?? null;
+    if (selected) setGuestOrder(selected);
+  };
+
+  const paymentUri = (order: GuestOrder) => order.chain === "sol"
+    ? `solana:${order.treasury}?amount=${order.amount.toFixed(6)}&spl-token=${order.token}&label=HOEZ%20Credits`
+    : `ethereum:${order.token}@${config?.chainId ?? 4663}/transfer?address=${order.treasury}&uint256=${order.amountBase}`;
+  const guestOrderId = guestOrder?.id;
+  const guestOrderStatus = guestOrder?.status;
+  const guestOrderReserveUntil = guestOrder?.reserveUntil;
+  const guestPaymentUri = guestOrder ? paymentUri(guestOrder) : "";
+
+  const createGuestOrder = async () => {
+    if (!guestPack) return;
+    setPending(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/guest/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packName: guestPack, chain: guestChain, asset: guestChain === "sol" ? guestAsset : "USDG" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Could not create payment order.");
+      const order = data.order as GuestOrder;
+      try { localStorage.setItem("hoez:guest-order", order.id); } catch { /* The session still retains this order. */ }
+      setGuestOrder(order);
+      setGuestQr(await QRCode.toDataURL(paymentUri(order), { width: 240, margin: 1, errorCorrectionLevel: "M" }));
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not create payment order.");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus(`${label} copied.`);
+    } catch {
+      setStatus(`Could not copy ${label.toLowerCase()}.`);
+    }
+  };
+
+  useEffect(() => {
+    if (!session || !config?.guest) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadGuestOrders();
+  }, [session, config]);
+
+  useEffect(() => {
+    if (!guestOrderId || !config?.guest || guestOrderStatus === "paid" || (guestOrderReserveUntil && Date.now() > new Date(guestOrderReserveUntil).getTime())) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const res = await fetch(`/api/guest/orders/${guestOrderId}`);
+        const data = await res.json();
+        if (!cancelled && res.ok && data.order) setGuestOrder(data.order as GuestOrder);
+      } catch {
+        // The saved order will be checked again by the next poll or visit.
+      }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 8_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [guestOrderId, guestOrderStatus, guestOrderReserveUntil, config?.guest]);
+
+  useEffect(() => {
+    if (!guestPaymentUri) return;
+    void QRCode.toDataURL(guestPaymentUri, { width: 240, margin: 1, errorCorrectionLevel: "M" })
+      .then(setGuestQr)
+      .catch(() => setGuestQr(""));
+  }, [guestPaymentUri]);
 
   // Sends `tokens` USDG to the treasury on the signed-in wallet's chain, then
   // polls /api/credits with the transaction id until the server confirms it.
@@ -215,11 +391,114 @@ export default function CreditsPage() {
                 loadConfig();
               }}
             />
+            <div className="my-2 h-px w-full bg-white/10" />
+            <p className="text-sm text-neutral-300">Or buy credits without connecting a wallet.</p>
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={createGuest}
+              className="w-full rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-6 py-3 text-sm font-bold text-black disabled:opacity-50"
+            >
+              {authBusy ? "Please wait..." : "Pay without connecting a wallet"}
+            </button>
+            <button type="button" onClick={() => setShowRecovery((value) => !value)} className="text-xs font-semibold text-[#f7dfa6] underline">
+              I have a code
+            </button>
+            {showRecovery && (
+              <form onSubmit={recoverGuest} className="flex w-full flex-col gap-2">
+                <input
+                  value={recoveryInput}
+                  onChange={(event) => setRecoveryInput(event.target.value)}
+                  placeholder="64-character recovery code"
+                  autoComplete="one-time-code"
+                  className="w-full rounded-lg bg-white/5 px-4 py-3 text-sm text-white"
+                />
+                <button disabled={authBusy || !recoveryInput.trim()} className="rounded-full border border-[#d8ab5f]/50 px-5 py-2 text-sm font-bold text-[#f7dfa6] disabled:opacity-40">
+                  Sign in with code
+                </button>
+              </form>
+            )}
           </div>
         ) : session.owner ? (
           <p className="text-sm text-[#f7dfa6]">Owner access — you have unlimited use.</p>
         ) : !config || !p ? (
           <p className="text-sm text-neutral-400">Loading...</p>
+        ) : config.chain === null ? (
+          <>
+            {guestRecoveryCode && (
+              <section className="w-full rounded-2xl border border-amber-300/50 bg-amber-300/10 p-5 text-left">
+                <h2 className="text-sm font-black text-[#f7dfa6]">Save your recovery code</h2>
+                <p className="mt-1 text-xs text-neutral-300">Save this. Lose it and you lose your credits.</p>
+                <code className="mt-3 block break-all rounded-lg bg-black/40 p-3 text-xs text-white">{guestRecoveryCode}</code>
+                <button type="button" onClick={() => void copy(guestRecoveryCode, "Recovery code")} className="mt-3 rounded-full border border-[#d8ab5f]/50 px-4 py-2 text-xs font-bold text-[#f7dfa6]">
+                  Copy recovery code
+                </button>
+              </section>
+            )}
+            <section className="w-full rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] p-5 text-left">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#f7dfa6]">Guest account</p>
+              <p className="mt-2 text-sm text-neutral-300">
+                Balance: <b className="text-white">{usd(config.creditsAvailable ?? 0)}</b> in credits. Guest accounts get the standard guest free-message limit.
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {p.packs.map((pack) => (
+                  <button key={pack.name} type="button" onClick={() => setGuestPack(pack.name)} className={`rounded-xl border p-3 text-left ${guestPack === pack.name ? "border-[#d8ab5f] bg-[#d8ab5f]/10" : "border-white/10"}`}>
+                    <b className="block text-xs text-[#f7dfa6]">{pack.name}</b><span className="text-lg font-black">{usd(pack.usd)}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                  Network
+                  <select value={guestChain} onChange={(event) => setGuestChain(event.target.value === "evm" ? "evm" : "sol")} className="rounded-lg bg-neutral-900 px-3 py-3 text-sm text-white">
+                    <option value="sol">Solana</option><option value="evm">Robinhood Chain</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                  Coin
+                  <select value={guestChain === "evm" ? "USDG" : guestAsset} onChange={(event) => setGuestAsset(event.target.value === "USDC" ? "USDC" : "USDG")} disabled={guestChain === "evm"} className="rounded-lg bg-neutral-900 px-3 py-3 text-sm text-white disabled:opacity-60">
+                    <option value="USDG">USDG</option>{guestChain === "sol" && <option value="USDC">USDC</option>}
+                  </select>
+                </label>
+              </div>
+              <button type="button" disabled={pending || !guestPack} onClick={createGuestOrder} className="mt-4 w-full rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-5 py-3 text-sm font-black text-black disabled:opacity-40">
+                {pending ? "Creating order..." : "Create exact payment order"}
+              </button>
+            </section>
+            {guestOrder && (
+              <section className="w-full rounded-2xl border border-[#d8ab5f]/30 bg-[#111113] p-5 text-left">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-sm font-black text-[#f7dfa6]">Payment order</h2>
+                  <span className={`rounded-full px-3 py-1 text-[10px] font-black uppercase ${guestOrder.status === "paid" ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-300/10 text-amber-200"}`}>
+                    {guestOrder.status === "paid" ? "Paid" : guestOrder.status === "processing" ? "Checking" : clockNow > new Date(guestOrder.openUntil).getTime() ? "Expired" : "Open"}
+                  </span>
+                </div>
+                <p className="mt-3 text-center text-2xl font-black text-white">{guestOrder.amount.toFixed(6)} {guestOrder.asset}</p>
+                <p className="mt-1 text-center text-xs text-neutral-400">{guestOrder.chain === "sol" ? "Solana" : "Robinhood Chain"} · credits pack {guestOrder.packName}</p>
+                <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3 text-xs leading-relaxed text-amber-100">
+                  Send this exact amount, on this network only. Fees must be paid on top.
+                </p>
+                <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+                  {guestQr && <Image src={guestQr} alt={`QR code to pay ${guestOrder.amount.toFixed(6)} ${guestOrder.asset}`} width={192} height={192} unoptimized className="h-48 w-48 rounded-lg bg-white p-2" />}
+                  <div className="min-w-0 flex-1 text-xs text-neutral-400">
+                    <p className="font-bold text-neutral-200">Treasury address</p>
+                    <p className="mt-1 break-all">{guestOrder.treasury}</p>
+                    <button type="button" onClick={() => void copy(guestOrder.treasury, "Treasury address")} className="mt-2 rounded-full border border-white/20 px-3 py-1.5 font-bold text-white">Copy address</button>
+                    <p className="mt-4 font-bold text-neutral-200">Exact amount</p>
+                    <p className="mt-1 break-all">{guestOrder.amount.toFixed(6)} {guestOrder.asset}</p>
+                    <button type="button" onClick={() => void copy(guestOrder.amount.toFixed(6), "Amount")} className="mt-2 rounded-full border border-white/20 px-3 py-1.5 font-bold text-white">Copy amount</button>
+                    <p className="mt-4">
+                      {clockNow <= new Date(guestOrder.openUntil).getTime()
+                        ? `Open for ${Math.floor((new Date(guestOrder.openUntil).getTime() - clockNow) / 60_000)}m ${Math.floor(((new Date(guestOrder.openUntil).getTime() - clockNow) % 60_000) / 1_000)}s.`
+                        : "The order window ended."} Amount stays reserved for late payments until {new Date(guestOrder.reserveUntil).toLocaleString()}.
+                    </p>
+                    {guestOrder.status === "paid" ? <p className="mt-3 font-bold text-emerald-300">Payment found. {usd(guestOrder.creditsAvailable)} credit balance.</p> : <p className="mt-3 animate-pulse text-[#f7dfa6]">Checking for the exact transfer…</p>}
+                    {guestOrder.transactionId && <a className="mt-2 block break-all underline" href={`${guestOrder.chain === "sol" ? "https://solscan.io/tx/" : "https://robinhoodchain.blockscout.com/tx/"}${guestOrder.transactionId}`} target="_blank" rel="noreferrer">View transaction</a>}
+                  </div>
+                </div>
+              </section>
+            )}
+          </>
         ) : (
           <>
             {config.chain === "sol" ? (

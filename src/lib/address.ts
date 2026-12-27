@@ -35,6 +35,8 @@ export function chainOf(address: string): Chain | null {
 
 export const isWalletAddress = (address: string) => chainOf(address) !== null;
 
+export const isGuestWallet = (address: string) => /^guest:[0-9a-f]{32}$/.test(address);
+
 // EVM addresses are case-insensitive; Solana (base58) ones are not, so they
 // must be kept exactly as given. Use this wherever a wallet is stored or compared.
 export function normalizeWallet(wallet: string): string {

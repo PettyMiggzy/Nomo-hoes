@@ -9,7 +9,7 @@ import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { makeTeaser } from "@/lib/teaser";
 import { isCategory } from "@/lib/categories";
-import { normalizeWallet } from "@/lib/address";
+import { isGuestWallet, normalizeWallet } from "@/lib/address";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (session.owner) return NextResponse.json({ error: "Owner accounts can't sell content" }, { status: 400 });
+  if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't use creator features" }, { status: 403 });
 
   const creator = await getCreator(session.wallet);
   if (!creator) return NextResponse.json({ error: "Sign up as a creator first" }, { status: 400 });

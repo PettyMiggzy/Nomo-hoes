@@ -7,6 +7,7 @@ import { PRICING, splitSale } from "@/lib/pricing";
 import { neon } from "@neondatabase/serverless";
 import { creditBalance, grantCredits } from "@/lib/credits";
 import { chargeCreatorSale, earningsBalance, getPayout, rejectPayout, requestPayout } from "@/lib/earnings";
+import { guestOrderMatches } from "@/lib/guestOrders";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,8 @@ export async function GET() {
 
   const fake = () => `0x${randomBytes(32).toString("hex")}`;
   const [a, b, c] = [fake(), fake(), fake()];
+  const raced = fake();
+  const walletFlowTx = fake();
   try {
     add("fresh payment can be claimed", await claimTxs("selftest", a));
     add("same payment can't be claimed twice", !(await claimTxs("selftest", a)));
@@ -40,11 +43,30 @@ export async function GET() {
     add("two-transfer purchase can't reuse a spent transfer", !(await claimTxs("selftest", b, a)));
     add("…and leaves its other transfer unclaimed", !(await txAlreadyRedeemed(b)));
     add("two fresh transfers claim together", await claimTxs("selftest", b, c));
-    await releaseTxs(a, b, c);
+  const order = {
+    chain: "evm" as const, asset: "USDG" as const, token: "0xabc", amountBase: "5000123",
+    createdAt: new Date("2026-01-01T00:00:00.000Z"), reserveUntil: new Date("2026-01-08T00:00:00.000Z"), createdBlock: BigInt(100),
+  };
+  const matchingPayment = {
+    chain: "evm" as const, asset: "USDG" as const, token: "0xabc", amountBase: "5000123",
+    receivedAt: new Date("2026-01-01T00:01:00.000Z"), blockNumber: BigInt(101),
+  };
+  add("guest order exact amount, official token and later block match", guestOrderMatches(order, matchingPayment));
+  add("wrong guest payment amount does not match", !guestOrderMatches(order, { ...matchingPayment, amountBase: "5000000" }));
+  add("wrong guest payment token does not match", !guestOrderMatches(order, { ...matchingPayment, token: "0xdef" }));
+  add("guest payment before order does not match", !guestOrderMatches(order, { ...matchingPayment, receivedAt: new Date("2025-12-31T23:59:59.000Z") }));
+  add("late guest payment stays matchable during the seven-day reserve", guestOrderMatches(order, { ...matchingPayment, receivedAt: new Date("2026-01-02T02:00:00.000Z"), blockNumber: BigInt(200) }));
+  add("guest payment from before the order block does not match", !guestOrderMatches(order, { ...matchingPayment, blockNumber: BigInt(100) }));
+  const race = await Promise.all([claimTxs("credits", raced), claimTxs("guest_order", raced)]);
+  add("two simultaneous checks credit one transaction at most once", race.filter(Boolean).length === 1);
+  const walletFlowClaimed = await claimTxs("credits", walletFlowTx);
+  const guestFlowClaimed = await claimTxs("guest_order", walletFlowTx);
+  add("guest order rejects a transaction already claimed by wallet credits", walletFlowClaimed && !guestFlowClaimed);
+    await releaseTxs(a, b, c, raced, walletFlowTx);
     add("released payments are free again", !(await txAlreadyRedeemed(a, b, c)));
   } catch (e) {
     add("replay ledger reachable", false, e instanceof Error ? e.message : String(e));
-    await releaseTxs(a, b, c).catch(() => {});
+    await releaseTxs(a, b, c, raced, walletFlowTx).catch(() => {});
   }
 
   // Credits economy with two throwaway wallets.

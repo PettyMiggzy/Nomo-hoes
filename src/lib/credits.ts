@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { createHash } from "node:crypto";
 import { PRICING } from "@/lib/pricing";
-import { normalizeTx, normalizeWallet } from "@/lib/address";
+import { isGuestWallet, normalizeTx, normalizeWallet } from "@/lib/address";
 
 export const GUEST_FREE_MESSAGES = PRICING.guestFreeMessages;
 const { messagesPerBatch: MESSAGES_PER_BATCH, creditsPerBatch: CREDITS_PER_BATCH } = PRICING;
@@ -89,6 +89,7 @@ export async function activateVip(wallet: string, reason: string, txHash: string
 }
 
 async function freeLimit(wallet: string): Promise<number> {
+  if (isGuestWallet(wallet)) return GUEST_FREE_MESSAGES;
   return (await vipUntil(wallet)) ? PRICING.vipFreeMessages : PRICING.walletFreeMessages;
 }
 
@@ -167,12 +168,14 @@ export async function usageStats(wallet: string) {
     creditBalance(wallet),
     vipUntil(wallet),
   ]);
-  const free = vip ? PRICING.vipFreeMessages : PRICING.walletFreeMessages;
+  const free = isGuestWallet(wallet)
+    ? GUEST_FREE_MESSAGES
+    : vip ? PRICING.vipFreeMessages : PRICING.walletFreeMessages;
   return {
     messagesUsed: used,
     freeMessagesRemaining: Math.max(0, free - used),
     creditsAvailable: balance,
-    vipUntil: vip?.toISOString() ?? null,
+    vipUntil: isGuestWallet(wallet) ? null : vip?.toISOString() ?? null,
     chargePerBatch: CREDITS_PER_BATCH,
     messagesPerBatch: MESSAGES_PER_BATCH,
   };

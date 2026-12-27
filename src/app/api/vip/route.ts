@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { isGuestWallet } from "@/lib/address";
 import { activateVip } from "@/lib/credits";
 import { PRICING } from "@/lib/pricing";
 import { chargeHouseSale, creditRef } from "@/lib/earnings";
@@ -11,6 +12,7 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts use the standard guest message limit" }, { status: 403 });
   if (session.owner) {
     return NextResponse.json({ error: "Owner account already has full access" }, { status: 400 });
   }
