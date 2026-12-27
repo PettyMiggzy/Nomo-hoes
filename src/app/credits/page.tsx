@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import { connectEthereumWallet, ensureChain, sendTokenTransfer } from "@/lib/walletTx";
 import { usd } from "@/lib/money";
@@ -30,11 +30,15 @@ type Config = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 6 });
+const PENDING_TX_KEY = "hoez:credits-pending-tx";
+const PAYMENT_NOTICE =
+  "Solana: pay with USDC or USDG. EVM: pay with USDG on Robinhood Chain only. You need a little SOL or ETH for the network fee. Buy only with the button on this page. Coins sent straight to a wallet won't add credits.";
 
 export default function CreditsPage() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
   const [amount, setAmount] = useState(5);
+  const [solAsset, setSolAsset] = useState<"USDG" | "USDC">("USDG");
   const [status, setStatus] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -48,8 +52,8 @@ export default function CreditsPage() {
 
   // Sends `tokens` USDG to the treasury on the signed-in wallet's chain, then
   // polls /api/credits with the transaction id until the server confirms it.
-  const payAndRedeem = async (tokens: number) => {
-    if (!config?.token || !config.treasury || !session) return;
+  const payAndRedeem = async (tokens: number, asset: "USDG" | "USDC" = "USDG") => {
+    if (!config?.treasury || !session || (config.chain === "evm" && !config.token)) return;
     setPending(true);
     setStatus(null);
     try {
@@ -57,7 +61,7 @@ export default function CreditsPage() {
       if (config.chain === "sol") {
         setStatus("Confirm the transfer in Phantom...");
         const { sendSolTransfer } = await import("@/lib/solanaTx");
-        txHash = await sendSolTransfer(session.wallet, config.token, config.treasury, tokens);
+        txHash = await sendSolTransfer(session.wallet, asset, config.treasury, tokens);
       } else {
         const { provider: eth, address } = await connectEthereumWallet(config.chainId);
         if (address.toLowerCase() !== session.wallet.toLowerCase()) {
@@ -74,19 +78,22 @@ export default function CreditsPage() {
         );
       }
 
+      localStorage.setItem(PENDING_TX_KEY, JSON.stringify({ txHash, asset }));
       setStatus("Waiting for the transfer to confirm on chain...");
       for (let attempt = 0; attempt < 40; attempt++) {
         const res = await fetch("/api/credits", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ txHash }),
+          body: JSON.stringify({ txHash, asset }),
         });
         const data = await res.json();
         if (res.ok) {
+          localStorage.removeItem(PENDING_TX_KEY);
           setStatus(`Added ${usd(Number(data.credited))} in credits. Balance: ${usd(Number(data.creditsAvailable))}.`);
           await loadConfig();
           return;
         }
+        if (data.error === "This transaction was already redeemed") localStorage.removeItem(PENDING_TX_KEY);
         if (res.status !== 409 || data.error === "This transaction was already redeemed") {
           setStatus(data.error ?? "Something went wrong");
           return;
@@ -100,6 +107,49 @@ export default function CreditsPage() {
       setPending(false);
     }
   };
+
+  useEffect(() => {
+    if (!session || session.owner || !config) return;
+    const saved = localStorage.getItem(PENDING_TX_KEY);
+    if (!saved) return;
+    let pendingTx: { txHash?: unknown; asset?: unknown };
+    try {
+      pendingTx = JSON.parse(saved) as { txHash?: unknown; asset?: unknown };
+    } catch {
+      localStorage.removeItem(PENDING_TX_KEY);
+      return;
+    }
+    if (typeof pendingTx.txHash !== "string" || (pendingTx.asset !== "USDG" && pendingTx.asset !== "USDC")) {
+      localStorage.removeItem(PENDING_TX_KEY);
+      return;
+    }
+    let cancelled = false;
+    const retry = async () => {
+      const res = await fetch("/api/credits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ txHash: pendingTx.txHash, asset: pendingTx.asset }),
+      });
+      const data = await res.json();
+      if (cancelled) return;
+      if (res.ok) {
+        localStorage.removeItem(PENDING_TX_KEY);
+        setStatus(`Added ${usd(Number(data.credited))} in credits. Balance: ${usd(Number(data.creditsAvailable))}.`);
+        await loadConfig();
+      } else if (data.error === "This transaction was already redeemed") {
+        localStorage.removeItem(PENDING_TX_KEY);
+        setStatus(data.error);
+      } else {
+        setStatus(`Saved ${pendingTx.asset} transfer is not confirmed yet. It will be checked again when you return.`);
+      }
+    };
+    void retry().catch(() => {
+      if (!cancelled) setStatus("Couldn't check the saved transfer. It will be retried when you return.");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, config]);
 
   // VIP bought with credits: no wallet transfer, just a server-side spend.
   const buyVipWithCredits = async () => {
@@ -152,6 +202,10 @@ export default function CreditsPage() {
           <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Buy Credits</h1>
         </div>
 
+        <p className="w-full rounded-xl border border-white/10 bg-[#111113] px-4 py-3 text-left text-xs leading-relaxed text-neutral-300">
+          {PAYMENT_NOTICE}
+        </p>
+
         {!session ? (
           <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] p-6 shadow-[0_18px_60px_rgba(0,0,0,.22)]">
             <p className="text-sm text-neutral-400">Connect your wallet to get VIP or buy credits.</p>
@@ -170,8 +224,7 @@ export default function CreditsPage() {
           <>
             {config.chain === "sol" ? (
               <p className="w-full rounded-xl border border-white/10 bg-[#111113] px-4 py-3 text-left text-xs text-neutral-400">
-                You&apos;re signed in with Solana: pay with USDG (Global Dollar) on Solana from the same Phantom wallet.
-                You also need a little SOL for the network fee.
+                Solana payments accept either USDG or USDC at 1 token = 1 credit. Use the same Phantom wallet that is signed in.
               </p>
             ) : (
               <>
@@ -238,8 +291,10 @@ export default function CreditsPage() {
             </section>
 
             <section className="flex w-full flex-col gap-3 rounded-2xl border border-[#d8ab5f]/20 bg-[#111113] p-5 shadow-[0_18px_60px_rgba(0,0,0,.22)]">
-              <p className="text-left text-xs font-bold uppercase tracking-widest text-pink-400">Buy Credits with USDG</p>
-              <p className="text-left text-xs text-neutral-500">1 credit = $1 USDG. Credits work everywhere on the site.</p>
+              <p className="text-left text-xs font-bold uppercase tracking-widest text-pink-400">
+                Buy Credits with {config.chain === "sol" ? "USDG or USDC" : "USDG"}
+              </p>
+              <p className="text-left text-xs text-neutral-500">1 token = 1 credit on the supported network. Credits work everywhere on the site.</p>
               {config.creditsAvailable !== null && (
                 <p className="text-left text-sm text-neutral-400">
                   Balance: <span className="font-bold text-white">{usd(config.creditsAvailable)}</span> in credits
@@ -261,7 +316,7 @@ export default function CreditsPage() {
                 ))}
               </div>
               <label className="flex flex-col gap-2 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
-                Custom amount (USDG)
+                Custom amount ({config.chain === "sol" ? solAsset : "USDG"})
                 <input
                   type="number"
                   min={1}
@@ -271,12 +326,25 @@ export default function CreditsPage() {
                   className="rounded-lg bg-white/5 px-4 py-2 text-base font-bold text-white focus:outline-none focus:ring-1 focus:ring-[#d8ab5f]"
                 />
               </label>
+              {config.chain === "sol" && (
+                <label className="flex flex-col gap-2 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                  Solana token
+                  <select
+                    value={solAsset}
+                    onChange={(event) => setSolAsset(event.target.value === "USDC" ? "USDC" : "USDG")}
+                    className="rounded-lg bg-white/5 px-4 py-3 text-sm font-bold text-white focus:outline-none focus:ring-1 focus:ring-[#d8ab5f]"
+                  >
+                    <option value="USDG">USDG</option>
+                    <option value="USDC">USDC</option>
+                  </select>
+                </label>
+              )}
               <button
-                disabled={pending || !config.treasury || !config.token}
-                onClick={() => payAndRedeem(amount)}
+                disabled={pending || !config.treasury || (config.chain === "evm" && !config.token)}
+                onClick={() => payAndRedeem(amount, config.chain === "sol" ? solAsset : "USDG")}
                 className="w-full rounded-full bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] px-6 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {pending ? "Processing..." : `Pay ${fmt(amount)} USDG`}
+                {pending ? "Processing..." : `Pay ${fmt(amount)} ${config.chain === "sol" ? solAsset : "USDG"}`}
               </button>
               {!config.treasury && (
                 <p className="text-[11px] text-neutral-500">Payments open soon.</p>

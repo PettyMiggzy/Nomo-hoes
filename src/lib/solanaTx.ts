@@ -6,7 +6,12 @@ const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"
 
 // Sends `amount` of `mint` from the signed-in Phantom wallet to the treasury
 // and returns the transaction signature. Works for classic and Token-2022 mints.
-export async function sendSolTransfer(wallet: string, mint: string, treasury: string, amount: number): Promise<string> {
+export async function sendSolTransfer(
+  wallet: string,
+  asset: "USDG" | "USDC",
+  treasury: string,
+  amount: number,
+): Promise<string> {
   const phantom = getPhantom();
   if (!phantom) throw new Error("Phantom wallet not found.");
   const { publicKey } = await phantom.connect();
@@ -14,12 +19,12 @@ export async function sendSolTransfer(wallet: string, mint: string, treasury: st
     throw new Error("Phantom is on a different account than the one you signed in with.");
   }
 
-  const res = await fetch("/api/solana");
+  const res = await fetch(`/api/solana?asset=${asset}`);
   const info = await res.json();
   if (!res.ok) throw new Error(info.error ?? "Solana is unavailable");
 
   const owner = new PublicKey(wallet);
-  const mintKey = new PublicKey(mint);
+  const mintKey = new PublicKey(info.mint as string);
   const to = new PublicKey(treasury);
   const program = new PublicKey(info.tokenProgram);
   const tokenAccount = (holder: PublicKey) =>

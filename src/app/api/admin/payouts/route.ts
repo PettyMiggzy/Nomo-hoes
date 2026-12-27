@@ -20,7 +20,7 @@ async function evmBalance(treasury: string, token: string): Promise<number> {
 
 // USDG across both treasuries; null if none is configured or one can't be read.
 async function treasuryUsdg(): Promise<number | null> {
-  const configured = (["evm", "sol"] as const).map(paymentConfig).filter((c) => c.treasury && c.token);
+  const configured = (["evm", "sol"] as const).map((chain) => paymentConfig(chain)).filter((c) => c.treasury && c.token);
   if (!configured.length) return null;
   try {
     const balances = await Promise.all(

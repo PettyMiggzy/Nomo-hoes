@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { chainOf, isTxId } from "@/lib/address";
 import { getSession, CHAIN_ID } from "@/lib/auth";
 import { creditBalance, grantCredits, vipUntil } from "@/lib/credits";
-import { paymentConfig, verifyPayment, PaymentError } from "@/lib/payments";
+import { paymentConfig, verifyPayment, PaymentError, type PaymentAsset } from "@/lib/payments";
 import { PRICING } from "@/lib/pricing";
 import { claimTxs, releaseTxs } from "@/lib/txGuard";
 
@@ -54,25 +54,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Owner account doesn't need credits" }, { status: 400 });
   }
 
-  let body: { txHash?: string };
+  let body: { txHash?: string; asset?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
-  const chain = chainOf(session.wallet) ?? "evm";
+  if (body.asset !== undefined && body.asset !== "USDG" && body.asset !== "USDC") {
+    return NextResponse.json({ error: "Choose USDG or USDC" }, { status: 400 });
+  }
+  const chain = chainOf(session.wallet);
+  if (!chain) return NextResponse.json({ error: "Guest accounts use credit orders" }, { status: 400 });
+  const asset: PaymentAsset = body.asset === "USDC" ? "USDC" : "USDG";
+  if (chain === "evm" && body.asset === "USDC") {
+    return NextResponse.json({ error: "Only USDG is accepted on Robinhood Chain" }, { status: 400 });
+  }
   if (!body.txHash || !isTxId(chain, body.txHash)) {
     return NextResponse.json({ error: "Missing or invalid txHash" }, { status: 400 });
   }
 
-  const { treasury, token } = paymentConfig(chain);
+  const { treasury, token } = paymentConfig(chain, asset);
   if (!treasury || !token) {
     return NextResponse.json({ error: "Payments are not configured yet" }, { status: 503 });
   }
 
   let amount: number;
   try {
-    amount = await verifyPayment(body.txHash, session.wallet, treasury);
+    amount = await verifyPayment(body.txHash, session.wallet, treasury, asset);
   } catch (e) {
     if (e instanceof PaymentError) return NextResponse.json({ error: e.message }, { status: e.status });
     console.error("verifyPayment error", e);

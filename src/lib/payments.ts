@@ -15,27 +15,37 @@ export const USDG_MAINNET = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 
 const valid = (chain: Chain, v: string | undefined) => (v && chainOf(v) === chain ? v : null);
 
-// Each chain has its own treasury wallet and USDG contract. The Solana mint
-// comes from the environment only.
-export function paymentConfig(chain: Chain) {
+export type PaymentAsset = "USDG" | "USDC";
+export const SOL_USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+
+// USDC uses its official Solana mint. USDG's Solana mint stays in the server
+// environment. The browser selects an asset name, never a mint address.
+export function paymentConfig(chain: Chain, asset: PaymentAsset = "USDG") {
   return chain === "sol"
     ? {
         chain,
         treasury: valid("sol", process.env.SOL_TREASURY_ADDRESS),
-        token: valid("sol", process.env.SOL_USDG_CONTRACT),
+        token: asset === "USDC" ? SOL_USDC_MINT : valid("sol", process.env.SOL_USDG_CONTRACT),
+        asset,
       }
     : {
         chain,
         treasury: valid("evm", process.env.EVM_TREASURY_ADDRESS),
-        token: valid("evm", process.env.USDG_CONTRACT) ?? USDG_MAINNET,
+        token: asset === "USDG" ? USDG_MAINNET : null,
+        asset,
       };
 }
 
 // Verifies a USDG transfer to `to` on whichever chain that address belongs to.
-export async function verifyPayment(txId: string, wallet: string | null, to: string): Promise<number> {
+export async function verifyPayment(
+  txId: string,
+  wallet: string | null,
+  to: string,
+  asset: PaymentAsset = "USDG",
+): Promise<number> {
   const chain = chainOf(to);
   if (!chain) throw new PaymentError("Invalid destination wallet", 400);
-  const { token } = paymentConfig(chain);
+  const { token } = paymentConfig(chain, asset);
   if (!token) throw new PaymentError("Payments are not configured yet", 503);
   if (!isTxId(chain, txId)) throw new PaymentError("Missing or invalid transaction id", 400);
   return chain === "sol"
