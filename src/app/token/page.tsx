@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { connection } from "next/server";
 import CopyButton from "@/components/CopyButton";
 import { chainOf, type Chain } from "@/lib/address";
@@ -33,9 +34,8 @@ export default async function TokenPage() {
     <div className="flex flex-1 flex-col bg-black text-white">
       <header className="border-b border-white/15">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="text-2xl leading-none tracking-tight">
-            <span className="font-black">HOEZ</span>
-            <span className="font-light">.online</span>
+          <Link href="/" className="text-2xl">
+            <BrandWordmark />
           </Link>
           <nav className="flex gap-5 text-sm font-semibold">
             <Link href="/girls" className="hover:text-[#f7dfa6]">

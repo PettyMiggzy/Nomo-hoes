@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { useCallback, useEffect, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import DmChat from "@/components/DmChat";
@@ -59,8 +60,8 @@ export default function MessagesPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#080808] text-white">
       <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
-        <Link href="/" className="text-xl font-black tracking-tight text-white">
-          HOEZ.online
+        <Link href="/" className="text-xl">
+          <BrandWordmark />
         </Link>
         <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">

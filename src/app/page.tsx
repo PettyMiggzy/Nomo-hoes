@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import WalletConnect from "@/components/WalletConnect";
 import AdSlot from "@/components/AdSlot";
+import BrandWordmark from "@/components/BrandWordmark";
 import { GIRLS } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance, vipUntil } from "@/lib/credits";
@@ -15,7 +16,6 @@ const CHAT_HREF = "/girls/emily";
 const GOLD_BUTTON =
   "bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] font-bold text-[#100d08] transition hover:brightness-110";
 const PANEL = "rounded-2xl border border-white/10 bg-[#111113] shadow-[0_18px_60px_rgba(0,0,0,.22)]";
-const GOLD_TEXT = "text-[#f7dfa6]";
 
 const HAIR: Record<string, string> = {
   emily: "Blonde",
@@ -54,16 +54,6 @@ function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; class
     >
       <path d={ICONS[name]} />
     </svg>
-  );
-}
-
-function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <span className={"whitespace-nowrap leading-none tracking-tight text-white " + className}>
-      <span className="font-black">HOEZ</span>
-      <span className={GOLD_TEXT}>.</span>
-      <span className="font-light">online</span>
-    </span>
   );
 }
 
@@ -212,7 +202,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <header className="sticky top-0 z-30 border-b border-[#d8ab5f]/25 bg-[#080808]/95 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 xl:px-8">
           <Link href="/" aria-label="HOEZ.online home">
-            <Wordmark className="text-2xl sm:text-3xl" />
+            <BrandWordmark className="text-2xl sm:text-3xl" />
           </Link>
           <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
             {[
@@ -295,7 +285,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 Meet your next favorite conversation
               </p>
               <h1 id="hero-heading">
-                <Wordmark className="text-5xl sm:text-7xl lg:text-8xl" />
+                <BrandWordmark className="text-5xl sm:text-7xl lg:text-8xl" />
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-neutral-200 sm:text-xl">
                 Chat, connect, and discover exclusive content with fictional AI companions.

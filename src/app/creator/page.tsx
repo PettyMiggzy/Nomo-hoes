@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { useCallback, useEffect, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import { GIRLS } from "@/data/girls";
@@ -110,7 +111,7 @@ export default function CreatorPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#100d08] text-white">
       <nav className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5">
-        <Link href="/" className="text-lg font-black text-[#f7dfa6]">HOEZ.online</Link>
+        <Link href="/" className="text-lg"><BrandWordmark /></Link>
         <div className="flex gap-5 text-sm"><Link href="/girls" className="hover:text-[#f7dfa6]">The Girls</Link><Link href="/credits" className="hover:text-[#f7dfa6]">Credits</Link></div>
       </nav>
       <section className="relative isolate flex min-h-[320px] items-center overflow-hidden border-y border-[#d8ab5f]/20 bg-cover bg-[position:62%_center] sm:min-h-[400px] sm:bg-center" style={{ backgroundImage: "url('/hoez/creator-studio-banner.webp')" }}>

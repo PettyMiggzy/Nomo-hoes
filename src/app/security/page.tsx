@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { useEffect, useState } from "react";
 
 type Check = { label: string; ok: boolean; detail: string };
@@ -102,8 +103,8 @@ export default function SecurityPage() {
   return (
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-6">
-        <Link href="/" className="text-lg font-black tracking-tight">
-          HOEZ.online
+        <Link href="/" className="text-lg">
+          <BrandWordmark />
         </Link>
         <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
           ← All Girls

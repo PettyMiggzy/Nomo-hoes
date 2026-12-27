@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import { usd } from "@/lib/money";
@@ -215,7 +216,7 @@ export default function AdvertisePage() {
   return (
     <div className="flex flex-1 flex-col">
       <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <Link href="/" className="text-lg font-black tracking-tight">HOEZ.online</Link>
+        <Link href="/" className="text-lg"><BrandWordmark /></Link>
         <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">← All Girls</Link>
       </nav>
 

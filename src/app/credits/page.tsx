@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
@@ -361,8 +362,8 @@ export default function CreditsPage() {
   return (
     <div className="flex flex-1 flex-col bg-[#080808] text-white">
       <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
-        <Link href="/" className="text-lg font-black tracking-tight">
-          HOEZ.online
+        <Link href="/" className="text-lg">
+          <BrandWordmark />
         </Link>
         <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
         <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { GIRLS, getGirl } from "@/data/girls";
@@ -55,8 +56,8 @@ export default async function GirlPage({
     <div className="flex min-h-screen flex-col bg-black text-white">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-black/80 backdrop-blur">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link href="/" className="text-lg font-black tracking-tight text-yellow-400">
-            HOEZ<span className="text-white">.online</span>
+          <Link href="/" className="text-lg">
+            <BrandWordmark />
           </Link>
           <div className="flex items-center gap-4 text-sm">
             <Link href="/girls" className="font-semibold text-neutral-400 hover:text-white">
