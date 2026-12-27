@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import WalletConnect from "@/components/WalletConnect";
+import AdSlot from "@/components/AdSlot";
 import { GIRLS } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance, vipUntil } from "@/lib/credits";
@@ -472,6 +473,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </section>
 
               <aside className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+                <div className="sm:col-span-2 xl:col-span-1">
+                  <AdSlot price={PRICING.adPriceCredits} />
+                </div>
                 <form action="/#creators" className={"flex flex-col gap-3 p-4 " + PANEL}>
                   <div className="mb-1 flex items-center gap-2">
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#d8ab5f]/35 bg-[#d8ab5f]/[0.07] text-[#f7dfa6]">

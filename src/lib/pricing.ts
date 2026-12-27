@@ -27,7 +27,7 @@ export const PRICING = {
     { name: "Weekender", usd: num(process.env.PACK_GARDENER_USD, 20) },
     { name: "High Roller", usd: num(process.env.PACK_LORD_USD, 50) },
   ],
-  adPriceCredits: num(process.env.AD_PRICE_CREDITS, 25),
+  adPriceCredits: num(process.env.AD_PRICE_CREDITS, 99),
   adDays: num(process.env.AD_DAYS, 7),
   // The platform's share of every creator sale (2000 = 20%); the rest goes
   // to the creator's cash-out balance.
