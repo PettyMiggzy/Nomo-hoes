@@ -13,8 +13,10 @@ export const PRICING = {
   guestFreeMessages: num(process.env.GUEST_FREE_MESSAGES, 5),
   walletFreeMessages: num(process.env.WALLET_FREE_MESSAGES, 10),
   vipFreeMessages: num(process.env.VIP_FREE_MESSAGES, 50),
-  messagesPerBatch: num(process.env.MESSAGES_PER_BATCH, 10),
-  creditsPerBatch: num(process.env.CREDITS_PER_BATCH, 0.25),
+  // Paid chat is priced at $0.50 per message (1 message per 0.5 credits).
+  // Keep this in code so stale local/server env values cannot change the rate.
+  messagesPerBatch: 1,
+  creditsPerBatch: 0.5,
   creditsPerImage: num(process.env.CREDITS_PER_IMAGE, 0.1),
   vipPriceCredits: num(process.env.VIP_PRICE_CREDITS, 9.99),
   vipPriceNohoes: num(process.env.VIP_PRICE_NOHOES, 0.069),
