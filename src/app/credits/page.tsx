@@ -197,13 +197,13 @@ export default function CreditsPage() {
   };
 
   useEffect(() => {
-    if (!session || !config?.guest) return;
+    if (!session || session.owner || !config) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadGuestOrders();
   }, [session, config]);
 
   useEffect(() => {
-    if (!guestOrderId || !config?.guest || guestOrderStatus === "paid" || (guestOrderReserveUntil && Date.now() > new Date(guestOrderReserveUntil).getTime())) return;
+    if (!guestOrderId || !config || guestOrderStatus === "paid" || (guestOrderReserveUntil && Date.now() > new Date(guestOrderReserveUntil).getTime())) return;
     let cancelled = false;
     const refresh = async () => {
       try {
@@ -217,7 +217,7 @@ export default function CreditsPage() {
     void refresh();
     const timer = setInterval(refresh, 8_000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [guestOrderId, guestOrderStatus, guestOrderReserveUntil, config?.guest]);
+  }, [guestOrderId, guestOrderStatus, guestOrderReserveUntil, config]);
 
   useEffect(() => {
     if (!guestPaymentUri) return;
@@ -440,6 +440,18 @@ export default function CreditsPage() {
               <p className="mt-2 text-sm text-neutral-300">
                 Balance: <b className="text-white">{usd(config.creditsAvailable ?? 0)}</b> in credits. Guest accounts get the standard guest free-message limit.
               </p>
+              <p className="mt-2 text-xs text-amber-200">Keep your recovery code private. If your session ends and you lose the code, you may permanently lose access to your credits and purchases.</p>
+              <div className="mt-4 rounded-xl border border-amber-300/20 p-4">
+                <p className="mb-3 text-sm font-bold text-white">Upgrade to a wallet account</p>
+                <p className="mb-3 text-xs text-neutral-400">Your credits and purchased content move to the wallet you sign in with. Save the recovery code until the upgrade finishes.</p>
+                <WalletConnect upgradeGuest onConnected={(s) => {
+                  if (!s.wallet.startsWith("guest:")) {
+                    setGuestRecoveryCode("");
+                    setSession(s);
+                    void loadConfig();
+                  }
+                }} />
+              </div>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 {p.packs.map((pack) => (
                   <button key={pack.name} type="button" onClick={() => setGuestPack(pack.name)} className={`rounded-xl border p-3 text-left ${guestPack === pack.name ? "border-[#d8ab5f] bg-[#d8ab5f]/10" : "border-white/10"}`}>
@@ -632,6 +644,13 @@ export default function CreditsPage() {
 
             {status && <p className="break-all text-xs text-neutral-300">{status}</p>}
           </>
+        )}
+        {session && !session.owner && config && !config.guest && guestOrder && (
+          <div className="w-full rounded-xl border border-amber-300/30 bg-[#111113] p-4 text-left text-xs text-neutral-300">
+            <p className="font-bold text-amber-200">Earlier guest payment order</p>
+            <p className="mt-1">{guestOrder.packName} · {guestOrder.status} · {guestOrder.amount.toFixed(6)} {guestOrder.asset}</p>
+            <p className="mt-1">Any confirmed payment for this order credits your upgraded wallet account. We check while this page is open.</p>
+          </div>
         )}
       </main>
 

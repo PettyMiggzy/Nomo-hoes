@@ -3,12 +3,14 @@ import { getSession } from "@/lib/auth";
 import { getItem, hasUnlocked, recordUnlock } from "@/lib/premium";
 import { vipUntil } from "@/lib/credits";
 import { chargeHouseSale, creditRef } from "@/lib/earnings";
+import { adultAttested } from "@/lib/ageServer";
 
 export const runtime = "nodejs";
 
 // Body: { itemId } -- spends the item's price in credits (house content, so
 // it all stays in the pool) and unlocks it.
 export async function POST(request: Request) {
+  if (!(await adultAttested())) return NextResponse.json({ error: "Adults only" }, { status: 403 });
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Connect a wallet first" }, { status: 401 });
 

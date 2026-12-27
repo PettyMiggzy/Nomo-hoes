@@ -8,9 +8,10 @@ import { CATEGORIES } from "@/lib/categories";
 import CreatorDmSettings from "@/components/CreatorDmSettings";
 import CreatorEarnings from "@/components/CreatorEarnings";
 import { usd } from "@/lib/money";
+import MarketplaceStudio from "@/components/MarketplaceStudio";
 
 type Pricing = { platformCutBps: number; creatorMinPrice: number; creditsPerImage: number };
-type Creator = { wallet: string; displayName: string; bio: string | null; avatarUrl: string | null };
+type Creator = { wallet: string; displayName: string; bio: string | null; avatarUrl: string | null; verificationStatus: string; slug: string | null };
 type Post = {
   id: number;
   girlId: string;
@@ -31,10 +32,6 @@ export default function CreatorPage() {
   const [earnings, setEarnings] = useState<{ sales: number; earnedNomo: number } | null>(null);
   const [dm, setDm] = useState<{ enabled: boolean; priceNomo: number | null } | null>(null);
   const [dmEarned, setDmEarned] = useState<{ bundles: number; earnedNomo: number } | null>(null);
-
-  const [displayName, setDisplayName] = useState("");
-  const [bio, setBio] = useState("");
-  const [agree, setAgree] = useState(false);
 
   const [girlId, setGirlId] = useState(GIRLS[0]?.id ?? "");
   const [title, setTitle] = useState("");
@@ -60,21 +57,6 @@ export default function CreatorPage() {
       setPricing(data.pricing);
       setPrice((p) => (p === 0 ? data.pricing.creatorMinPrice : p));
     }
-  };
-
-  const signUp = async () => {
-    setStatus(null);
-    const res = await fetch("/api/creator", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ displayName, bio, agree }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatus(data.error ?? "Something went wrong");
-      return;
-    }
-    await load();
   };
 
   const submitPost = async () => {
@@ -159,48 +141,18 @@ export default function CreatorPage() {
           <WalletConnect onConnected={setSession} />
         ) : session.owner ? (
           <p className="text-sm text-amber-300">Owner accounts can&apos;t sell content.</p>
+        ) : session.wallet.startsWith("guest:") ? (
+          <div className="rounded-2xl border border-amber-300/20 bg-[#11100e] p-5 text-sm text-neutral-300">
+            <p className="mb-3">Creator verification and payouts require a wallet account. Your guest credits and purchases move with you when you connect.</p>
+            <WalletConnect upgradeGuest onConnected={setSession} />
+          </div>
         ) : creator === undefined ? (
           <p className="text-sm text-neutral-400">Loading...</p>
-        ) : creator === null ? (
-          <div className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-amber-300/10 bg-[#11100e] p-6 text-left">
-            <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              Display name
-              <input
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              Bio (optional)
-              <textarea
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                rows={2}
-                className="rounded-lg bg-white/5 px-4 py-2 text-sm font-normal normal-case text-white focus:outline-none focus:ring-1 focus:ring-amber-300"
-              />
-            </label>
-            <label className="flex items-start gap-2 text-xs text-neutral-300">
-              <input
-                type="checkbox"
-                checked={agree}
-                onChange={(e) => setAgree(e.target.checked)}
-                className="mt-0.5 accent-emerald-400"
-              />
-              <span>
-                I&apos;m 18 or older. I&apos;ll only post AI-generated content of the site&apos;s fictional adult characters
-                — never real people, never anyone who looks underage — and I understand every post is reviewed and can be
-                removed.
-              </span>
-            </label>
-            <button
-              disabled={!displayName.trim() || !agree}
-              onClick={signUp}
-              className="rounded-full bg-amber-300 px-6 py-3 text-sm font-black text-black transition hover:bg-amber-200 disabled:opacity-40"
-            >
-              Become a Creator
-            </button>
-            {status && <p className="text-xs text-red-400">{status}</p>}
+        ) : creator === null || creator.verificationStatus !== "approved" ? (
+          <div className="w-full max-w-sm rounded-2xl border border-amber-300/20 bg-[#11100e] p-6 text-left text-sm text-neutral-300">
+            <p className="font-bold text-amber-100">{creator ? `Verification: ${creator.verificationStatus}` : "Creator verification required"}</p>
+            <p className="mt-2">Submit an adult ID, accept the creator terms, and wait for owner approval before selling or cashing out.</p>
+            <Link href="/creator/apply" className="mt-4 inline-block rounded-full bg-amber-300 px-5 py-2 font-bold text-black">Open creator application</Link>
           </div>
         ) : (
           <>
@@ -234,6 +186,8 @@ export default function CreatorPage() {
             )}
 
             <CreatorEarnings />
+
+            <MarketplaceStudio creator={creator} />
 
             {pricing && (
               <CreatorDmSettings

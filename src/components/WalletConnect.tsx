@@ -21,10 +21,12 @@ export default function WalletConnect({
   onConnected,
   compact = false,
   knownSession,
+  upgradeGuest = false,
 }: {
   onConnected?: (session: SessionInfo) => void;
   compact?: boolean;
   knownSession?: SessionInfo | null;
+  upgradeGuest?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("checking");
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -117,7 +119,7 @@ export default function WalletConnect({
   if (status === "checking") return null;
 
   const shown = knownSession ?? session;
-  if (shown) {
+  if (shown && !(upgradeGuest && shown.wallet.startsWith("guest:"))) {
     return (
       <div className="flex items-center gap-2 rounded-full border border-[#d8ab5f]/35 bg-[#d8ab5f]/10 px-3 py-1.5 text-xs font-bold text-[#f7dfa6]">
         <span className="h-1.5 w-1.5 rounded-full bg-[#d8ab5f]" />

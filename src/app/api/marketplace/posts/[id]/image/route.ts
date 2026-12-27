@@ -22,8 +22,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const isCreator = post.creatorWallet === normalizeWallet(session.wallet);
   const authorized =
-    session.owner || isCreator || (await hasPurchased(postId, session.wallet)) || Boolean(await vipUntil(session.wallet));
+    session.owner || isCreator || (post.status === "approved" && ((await hasPurchased(postId, session.wallet)) || Boolean(await vipUntil(session.wallet))));
   if (!authorized) return NextResponse.json({ error: "Buy this post to view it" }, { status: 403 });
 
-  return NextResponse.json({ imageUrl: post.imageUrl });
+  return NextResponse.json({ imageUrl: post.privateAssetId ? `/api/marketplace/posts/${post.id}/file` : post.imageUrl });
 }

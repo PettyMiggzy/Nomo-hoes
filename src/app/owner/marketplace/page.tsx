@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import OwnerMarketplacePhase2 from "@/components/OwnerMarketplacePhase2";
 
 type Post = {
   id: number;
@@ -119,6 +120,7 @@ export default function OwnerMarketplacePage() {
             </div>
           ))}
         </div>
+        <OwnerMarketplacePhase2 />
       </div>
     </div>
   );

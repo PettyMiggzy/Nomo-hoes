@@ -9,7 +9,7 @@ export default function AgeGate() {
   const pathname = usePathname();
 
   // The club page has its own door (ClubDoor), which shares this answer.
-  if (verified || pathname === "/ho-ho-ho") return null;
+  if (verified) return null;
 
   const leave = () => {
     window.location.href = "https://www.google.com";

@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { getCreator } from "@/lib/marketplace";
 import { earningsBalance, getPayoutWallet, myPayouts, setPayoutWallet } from "@/lib/earnings";
 import { PRICING } from "@/lib/pricing";
+import { isApprovedCreator } from "@/lib/creatorPhase2";
 
 export const runtime = "nodejs";
 
@@ -11,7 +12,7 @@ export async function GET() {
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 });
   if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't use creator features" }, { status: 403 });
-  if (!(await getCreator(session.wallet))) return NextResponse.json({ error: "Not a creator" }, { status: 404 });
+  if (!(await getCreator(session.wallet)) || !(await isApprovedCreator(session.wallet))) return NextResponse.json({ error: "Creator approval required" }, { status: 403 });
   const [bal, payoutWallet, payouts] = await Promise.all([
     earningsBalance(session.wallet),
     getPayoutWallet(session.wallet),

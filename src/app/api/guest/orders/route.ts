@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const session = await getSession();
-  if (!session || !isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest sign-in required" }, { status: 401 });
+  if (!session || session.owner) return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
   return NextResponse.json({ orders: await listGuestOrders(session.wallet) });
 }
 

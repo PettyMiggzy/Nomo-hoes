@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       priceNomo: i.priceNomo,
       createdAt: i.createdAt,
       unlocked: Boolean(session?.owner) || vip || owned.has(i.id),
+      purchased: owned.has(i.id),
     })),
   });
 }

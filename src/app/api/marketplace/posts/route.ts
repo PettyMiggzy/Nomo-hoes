@@ -34,6 +34,7 @@ export async function GET() {
       priceNomo: l.priceNomo,
       createdAt: l.createdAt,
       unlocked: Boolean(session?.owner) || Boolean(vip) || owned.has(l.id) || l.creatorWallet === wallet,
+      purchased: owned.has(l.id),
     })),
   });
 }

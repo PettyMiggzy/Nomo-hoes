@@ -1,6 +1,8 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
+export const GUEST_RECOVERY_ATTEMPTS_PER_HOUR = 10;
+
 function db() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not configured");
@@ -26,6 +28,50 @@ function ensureSchema(): Promise<void> {
           request_count INTEGER NOT NULL,
           PRIMARY KEY (scope, key_hash, bucket)
         )`;
+      await sql`ALTER TABLE guest_accounts ADD COLUMN IF NOT EXISTS upgraded_to TEXT`;
+      await sql`ALTER TABLE guest_accounts ADD COLUMN IF NOT EXISTS upgraded_at TIMESTAMPTZ`;
+      await sql`CREATE UNIQUE INDEX IF NOT EXISTS guest_accounts_upgraded_to_uq ON guest_accounts(upgraded_to) WHERE upgraded_to IS NOT NULL`;
+      await sql`CREATE OR REPLACE FUNCTION upgrade_guest_account(p_guest TEXT,p_wallet TEXT)
+        RETURNS TEXT LANGUAGE plpgsql AS $$
+        BEGIN
+          PERFORM 1 FROM guest_accounts WHERE wallet=p_guest AND upgraded_to IS NULL FOR UPDATE;
+          IF NOT FOUND THEN RETURN 'unavailable'; END IF;
+          IF EXISTS (SELECT 1 FROM guest_accounts WHERE upgraded_to=p_wallet) THEN RETURN 'already_linked'; END IF;
+          INSERT INTO credit_balances(wallet,balance)
+            SELECT p_wallet,balance FROM credit_balances WHERE wallet=p_guest
+            ON CONFLICT(wallet) DO UPDATE SET balance=credit_balances.balance+EXCLUDED.balance,updated_at=now();
+          DELETE FROM credit_balances WHERE wallet=p_guest;
+          UPDATE credit_ledger SET wallet=p_wallet WHERE wallet=p_guest;
+          IF to_regclass('premium_purchases') IS NOT NULL THEN
+            DELETE FROM premium_purchases g WHERE g.buyer_wallet=p_guest AND EXISTS
+              (SELECT 1 FROM premium_purchases w WHERE w.buyer_wallet=p_wallet AND w.item_id=g.item_id);
+            UPDATE premium_purchases SET buyer_wallet=p_wallet WHERE buyer_wallet=p_guest;
+          END IF;
+          IF to_regclass('creator_purchases') IS NOT NULL THEN
+            DELETE FROM creator_purchases g WHERE g.buyer_wallet=p_guest AND EXISTS
+              (SELECT 1 FROM creator_purchases w WHERE w.buyer_wallet=p_wallet AND w.post_id=g.post_id);
+            UPDATE creator_purchases SET buyer_wallet=p_wallet WHERE buyer_wallet=p_guest;
+          END IF;
+          IF to_regclass('marketplace_purchases') IS NOT NULL THEN
+            DELETE FROM marketplace_purchases g WHERE g.buyer_wallet=p_guest AND EXISTS
+              (SELECT 1 FROM marketplace_purchases w WHERE w.buyer_wallet=p_wallet AND w.listing_id=g.listing_id);
+            UPDATE marketplace_purchases SET buyer_wallet=p_wallet WHERE buyer_wallet=p_guest;
+          END IF;
+          IF to_regclass('dm_threads') IS NOT NULL THEN
+            INSERT INTO dm_threads(creator_wallet,fan_wallet,messages_left,last_message_at)
+              SELECT creator_wallet,p_wallet,messages_left,last_message_at FROM dm_threads WHERE fan_wallet=p_guest
+              ON CONFLICT(creator_wallet,fan_wallet) DO UPDATE SET
+                messages_left=dm_threads.messages_left+EXCLUDED.messages_left,
+                last_message_at=GREATEST(dm_threads.last_message_at,EXCLUDED.last_message_at);
+            DELETE FROM dm_threads WHERE fan_wallet=p_guest;
+            UPDATE dm_messages SET fan_wallet=p_wallet WHERE fan_wallet=p_guest;
+          END IF;
+          IF to_regclass('dm_purchases') IS NOT NULL THEN
+            UPDATE dm_purchases SET fan_wallet=p_wallet WHERE fan_wallet=p_guest;
+          END IF;
+          UPDATE guest_accounts SET upgraded_to=p_wallet,upgraded_at=now() WHERE wallet=p_guest;
+          RETURN 'ok';
+        END $$`;
     })().catch((error) => {
       schemaReady = null;
       throw error;
@@ -33,6 +79,7 @@ function ensureSchema(): Promise<void> {
   }
   return schemaReady;
 }
+export const ensureGuestSchema = ensureSchema;
 
 export function requestClientIp(request: Request): string {
   return (
@@ -89,10 +136,28 @@ export async function createGuestAccount(ip: string): Promise<CreatedGuestAccoun
 }
 
 export async function recoverGuestAccount(ip: string, code: string): Promise<{ wallet: string | null; limited: boolean }> {
-  if (!(await consumeGuestRateLimit("recover", ip, 10, 60))) return { wallet: null, limited: true };
+  if (!(await consumeGuestRateLimit("recover", ip, GUEST_RECOVERY_ATTEMPTS_PER_HOUR, 60))) return { wallet: null, limited: true };
   if (!/^[0-9a-f]{64}$/i.test(code)) return { wallet: null, limited: false };
   await ensureSchema();
   const recoveryHash = createHash("sha256").update(code.toLowerCase()).digest("hex");
-  const rows = await db()`SELECT wallet FROM guest_accounts WHERE recovery_hash = ${recoveryHash} LIMIT 1`;
+  const rows = await db()`SELECT wallet FROM guest_accounts WHERE recovery_hash = ${recoveryHash} AND upgraded_to IS NULL LIMIT 1`;
   return { wallet: rows.length ? String(rows[0].wallet) : null, limited: false };
+}
+
+export async function guestUpgradeTarget(wallet: string): Promise<string | null> {
+  await ensureSchema();
+  const rows = await db()`SELECT upgraded_to FROM guest_accounts WHERE wallet=${wallet}`;
+  return rows.length ? (rows[0].upgraded_to as string | null) : null;
+}
+
+export async function upgradeGuestAccount(guest: string, wallet: string): Promise<string> {
+  await ensureSchema();
+  const rows = await db()`SELECT upgrade_guest_account(${guest},${wallet}) AS result`;
+  return String(rows[0].result);
+}
+
+export async function guestIdForAccount(wallet: string): Promise<string | null> {
+  await ensureSchema();
+  const rows = await db()`SELECT wallet FROM guest_accounts WHERE upgraded_to=${wallet} LIMIT 1`;
+  return rows.length ? String(rows[0].wallet) : null;
 }

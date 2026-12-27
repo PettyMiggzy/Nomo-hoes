@@ -6,8 +6,9 @@ import {
   SESSION_COOKIE,
   sessionCookieOptions,
 } from "@/lib/auth";
-import { normalizeWallet } from "@/lib/address";
+import { isGuestWallet, normalizeWallet } from "@/lib/address";
 import { consumeNonce } from "@/lib/nonce";
+import { upgradeGuestAccount } from "@/lib/guestAuth";
 
 export const runtime = "nodejs";
 
@@ -45,7 +46,19 @@ export async function POST(request: Request) {
   }
 
   const wallet = normalizeWallet(address);
-  const res = NextResponse.json({ wallet });
+  const current = await getSession();
+  let upgraded = false;
+  if (current && isGuestWallet(current.wallet)) {
+    try {
+      const result = await upgradeGuestAccount(current.wallet, wallet);
+      if (result !== "ok") return NextResponse.json({ error: "Guest account could not be upgraded" }, { status: 409 });
+      upgraded = true;
+    } catch (error) {
+      console.error("Guest upgrade failed", error);
+      return NextResponse.json({ error: "Guest upgrade failed; your guest session is still active" }, { status: 503 });
+    }
+  }
+  const res = NextResponse.json({ wallet, upgraded });
   res.cookies.set(SESSION_COOKIE, signSession(wallet), sessionCookieOptions);
   return res;
 }

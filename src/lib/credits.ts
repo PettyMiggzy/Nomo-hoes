@@ -2,6 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { createHash } from "node:crypto";
 import { PRICING } from "@/lib/pricing";
 import { isGuestWallet, normalizeTx, normalizeWallet } from "@/lib/address";
+import { ensureGuestSchema } from "@/lib/guestAuth";
 
 export const GUEST_FREE_MESSAGES = PRICING.guestFreeMessages;
 const { messagesPerBatch: MESSAGES_PER_BATCH, creditsPerBatch: CREDITS_PER_BATCH } = PRICING;
@@ -46,10 +47,18 @@ export async function grantCredits(
   reason: string,
   txHash?: string,
 ): Promise<number | null> {
+  await ensureGuestSchema();
+  // A late walletless order can confirm after its guest account upgrades.
+  // Resolve the destination under a row lock so conversion and crediting
+  // cannot race and strand credits on the old guest identifier.
   const rows = await db()`
-    WITH l AS (
+    WITH guest AS MATERIALIZED (
+      SELECT upgraded_to FROM guest_accounts WHERE wallet=${addr(wallet)} FOR UPDATE
+    ), destination AS (
+      SELECT coalesce((SELECT upgraded_to FROM guest),${addr(wallet)}) AS wallet
+    ), l AS (
       INSERT INTO credit_ledger (wallet, delta, reason, tx_hash)
-      VALUES (${addr(wallet)}, ${amount}, ${reason}, ${txHash ? normalizeTx(txHash) : null})
+      SELECT wallet, ${amount}, ${reason}, ${txHash ? normalizeTx(txHash) : null} FROM destination
       ON CONFLICT (tx_hash) DO NOTHING
       RETURNING wallet, delta
     )

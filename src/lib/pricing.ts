@@ -31,7 +31,7 @@ export const PRICING = {
   adDays: num(process.env.AD_DAYS, 7),
   // The platform's share of every creator sale (2000 = 20%); the rest goes
   // to the creator's cash-out balance.
-  platformCutBps: num(process.env.PLATFORM_CUT_BPS, 2000),
+  platformCutBps: 2000,
   creatorMinPrice: num(process.env.CREATOR_MIN_PRICE, 0.5),
   // Defaults for new premium uploads; each item's own price is editable
   // afterwards from /owner/premium.
@@ -42,7 +42,7 @@ export const PRICING = {
   dmMinPrice: num(process.env.DM_MIN_PRICE, 0.05),
   dmBundles: [5, 10, 25],
   // Smallest creator cash-out, in credits (= USDG).
-  minCashout: num(process.env.MIN_CASHOUT, 10),
+  minCashout: Math.max(10, num(process.env.MIN_CASHOUT, 10)),
 };
 
 // Splits a creator sale so the two amounts always sum exactly to `price`
