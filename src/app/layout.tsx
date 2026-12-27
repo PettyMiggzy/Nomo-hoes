@@ -15,6 +15,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hoez.online"),
+  icons: {
+    icon: [{ url: "/hoez/favicon.png", type: "image/png", sizes: "1254x1254" }],
+    shortcut: "/hoez/favicon.png",
+    apple: [{ url: "/hoez/favicon.png", type: "image/png", sizes: "1254x1254" }],
+  },
   title: "HOEZ.online — 18+ AI Companions",
   description:
     "Meet your favorite fictional AI companions. Private 18+ chats, creator galleries, and credit-powered conversations.",
