@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This reply is not approved for voice." }, { status: 403 });
   }
   if (!voiceText(text)) return NextResponse.json({ error: "Nothing to speak in this reply." }, { status: 400 });
-  const signature = signVoiceReply(girl.id, text);
+  const signature = signVoiceReply(girl.id, `speech-v2:${text}`);
   const cached = await claimVoiceCache(signature, girl.id);
   if (cached.kind === "ready") return new Response(new Uint8Array(cached.audio), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" } });
   if (cached.kind === "pending") return NextResponse.json({ error: "Audio is still being prepared. Tap play again in a moment." }, { status: 409 });
