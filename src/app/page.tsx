@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import WalletConnect from "@/components/WalletConnect";
 import AdSlot from "@/components/AdSlot";
 import BrandWordmark from "@/components/BrandWordmark";
+import GirlCardPreview from "@/components/GirlCardPreview";
 import { GIRLS } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance, vipUntil } from "@/lib/credits";
@@ -19,11 +20,11 @@ const PANEL = "rounded-2xl border border-white/10 bg-[#111113] shadow-[0_18px_60
 
 const HAIR: Record<string, string> = {
   emily: "Blonde",
-  aliyah: "Red",
-  mia: "Red",
-  sofia: "Black",
+  aliyah: "Black",
+  mia: "Dark brown",
+  sofia: "Chestnut",
   jazz: "Black",
-  luna: "Silver",
+  luna: "Black",
   nia: "Black",
   brielle: "Blonde",
   yuna: "Black",
@@ -151,7 +152,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       unit: "/ day",
       perks: [
         PRICING.guestFreeMessages + " free messages, no wallet",
-        PRICING.walletFreeMessages + " a day with a wallet",
+        PRICING.walletFreeMessages + " per 24 hours with a wallet",
         "18+ teasers",
       ],
       cta: "Chat Free",
@@ -163,8 +164,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       price: fmt(PRICING.vipPriceCredits),
       unit: "/ " + PRICING.vipDays + " days",
       perks: [
-        PRICING.vipFreeMessages + " free messages a day",
-        "Every premium photo & clip",
+        "Every premium photo and clip across the roster",
         "VIP badge",
         "Or " + PRICING.vipPriceNohoes + " $HO (manual)",
       ],
@@ -412,12 +412,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           aria-label={"View " + creator.name}
                           className="relative block aspect-[4/5] overflow-hidden bg-neutral-900"
                         >
-                          <Image
-                            src={"/girls/" + creator.id + ".webp"}
-                            alt={creator.name}
-                            fill
+                          <GirlCardPreview
+                            girlId={creator.id}
+                            girlName={creator.name}
                             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 28vw, (min-width: 640px) 42vw, 48vw"
-                            className="object-cover transition duration-500 group-hover:scale-[1.035]"
                           />
                           <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-100 backdrop-blur-sm">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#e7c681]" />
