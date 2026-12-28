@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Orbitron } from "next/font/google";
 import AgeGate from "@/components/AgeGate";
+import { ageAttested } from "@/lib/ageVerification";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -45,15 +46,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const verified = await ageAttested();
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} ${orbitron.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-neutral-950 text-white">
-        <AgeGate />
-        {children}
+        <AgeGate verified={verified} />
+        {verified ? children : null}
       </body>
     </html>
   );

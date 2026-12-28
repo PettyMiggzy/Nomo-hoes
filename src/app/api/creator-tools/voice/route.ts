@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { GIRLS } from "@/data/girls";
 import { creatorPromptError } from "@/lib/creatorSafety";
 import { creatorToolWallet } from "@/lib/creatorToolAuth";
-import { creditBalance, debitCredits } from "@/lib/credits";
-import { createToolJob, deleteToolJob, failAndRefundToolJob, finishToolJob } from "@/lib/creatorTools";
+import { creditBalance } from "@/lib/credits";
+import { createToolJob, failAndRefundToolJob, finishToolJob } from "@/lib/creatorTools";
 import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
 import { voiceText } from "@/lib/voiceText";
 
@@ -27,8 +27,7 @@ export async function POST(request: Request) {
   const speech = voiceText(body.text);
   if (!speech) return NextResponse.json({ error: "Nothing spoken remains after removing actions and emojis." }, { status: 400 });
   const job = await createToolJob(auth.wallet, "voice", body.text.trim(), PRICE, girl.voiceId);
-  if (!(await debitCredits(auth.wallet, PRICE, `creator-voice:${job.id}`))) {
-    await deleteToolJob(job.id);
+  if (!job) {
     return NextResponse.json({ error: "insufficient_credits", required: PRICE, available: await creditBalance(auth.wallet) }, { status: 402 });
   }
   try {

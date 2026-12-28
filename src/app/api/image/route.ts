@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { getGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
-import { debitCredits, grantCredits, creditBalance } from "@/lib/credits";
+import { creditBalance } from "@/lib/credits";
+import { chargeImageJob, finishImageJob, refundImageJob } from "@/lib/imageJobs";
 import { veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { creatorPromptError } from "@/lib/creatorSafety";
+import { consumeGuestRateLimit, requestClientIp } from "@/lib/guestAuth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -35,11 +37,17 @@ export async function POST(request: Request) {
   }
   const safetyError = creatorPromptError(body.scene);
   if (safetyError) return NextResponse.json({ error: safetyError }, { status: 400 });
+  if (!process.env.VENICE_API_KEY) return NextResponse.json({ error: "Image generation is unavailable right now." }, { status: 503 });
+  if (!(await consumeGuestRateLimit("image-generation", session.wallet, 30, 60)) ||
+      !(await consumeGuestRateLimit("image-generation-ip", requestClientIp(request), 60, 60))) {
+    return NextResponse.json({ error: "Too many image requests. Try again later." }, { status: 429 });
+  }
 
   // Charge up front so concurrent requests can't overspend; refund on failure.
+  let jobId: string | null = null;
   if (!session.owner) {
-    const paid = await debitCredits(session.wallet, CREDITS_PER_IMAGE, `image:${girl.id}`);
-    if (!paid) {
+    jobId = await chargeImageJob(session.wallet, girl.id, CREDITS_PER_IMAGE);
+    if (!jobId) {
       return NextResponse.json(
         {
           error: "insufficient_credits",
@@ -58,14 +66,13 @@ export async function POST(request: Request) {
   try {
     const image = await veniceGenerateImage(prompt, girl.seed + variant);
     await logUsage(session.wallet, "image", !session.owner, IMAGE_COST_USD);
+    if (jobId) await finishImageJob(jobId);
     return new NextResponse(new Blob([Uint8Array.from(image)]), {
       headers: { "Content-Type": "image/webp" },
     });
   } catch (e) {
     console.error("Venice image error", e);
-    if (!session.owner) {
-      await grantCredits(session.wallet, CREDITS_PER_IMAGE, `refund:image:${girl.id}`);
-    }
+    if (jobId) await refundImageJob(jobId);
     return NextResponse.json({ error: "Image generation failed" }, { status: 502 });
   }
 }

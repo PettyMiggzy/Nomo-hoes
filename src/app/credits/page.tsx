@@ -333,12 +333,19 @@ export default function CreditsPage() {
     setPending(true);
     setStatus(null);
     try {
+      const key = "hoez:vip-purchase-request";
+      let requestId = localStorage.getItem(key);
+      if (!requestId) {
+        requestId = crypto.randomUUID();
+        localStorage.setItem(key, requestId);
+      }
       const res = await fetch("/api/vip", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: "credits" }),
+        body: JSON.stringify({ method: "credits", requestId }),
       });
       const data = await res.json();
+      if (res.ok || res.status === 402 || res.status === 400) localStorage.removeItem(key);
       setStatus(
         res.ok
           ? `VIP active until ${new Date(String(data.vipUntil)).toLocaleDateString()}.`

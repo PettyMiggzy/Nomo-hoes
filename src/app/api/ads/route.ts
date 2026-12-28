@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { cleanupExpiredAdUploads, myAds, submitAd } from "@/lib/ads";
-import { chargeHouseSale, creditRef } from "@/lib/earnings";
+import { cleanupExpiredAdUploads, myAds } from "@/lib/ads";
+import { submitAdCredit } from "@/lib/creditPurchases";
 import { PRICING } from "@/lib/pricing";
 
 export const runtime = "nodejs";
@@ -46,9 +46,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const result = await chargeHouseSale(session.wallet, PRICING.adPriceCredits, "ad", async () =>
-    submitAd(session.wallet, body.mediaId!, linkUrl, PRICING.adPriceCredits, creditRef()),
-  );
+  const result = await submitAdCredit(session.wallet, body.mediaId, linkUrl, PRICING.adPriceCredits);
   if (result === "insufficient") {
     return NextResponse.json({ error: "insufficient_credits", required: PRICING.adPriceCredits }, { status: 402 });
   }

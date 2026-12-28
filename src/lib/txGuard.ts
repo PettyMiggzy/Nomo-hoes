@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { normalizeTx, normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -16,9 +17,33 @@ function ensureSchema(): Promise<void> {
           purpose TEXT NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+      await db()`CREATE OR REPLACE FUNCTION redeem_verified_credits(p_wallet TEXT,p_amount NUMERIC,p_tx TEXT)
+        RETURNS NUMERIC LANGUAGE plpgsql AS $$
+        DECLARE new_balance NUMERIC; ledger_id BIGINT;
+        BEGIN
+          PERFORM pg_advisory_xact_lock(hashtext(p_tx));
+          INSERT INTO redeemed_txs(tx_hash,purpose) VALUES(p_tx,'credits') ON CONFLICT DO NOTHING;
+          IF NOT FOUND THEN RETURN NULL; END IF;
+          INSERT INTO credit_ledger(wallet,delta,reason,tx_hash)
+            VALUES(p_wallet,p_amount,'purchase',p_tx) ON CONFLICT(tx_hash) DO NOTHING RETURNING id INTO ledger_id;
+          IF ledger_id IS NULL THEN
+            DELETE FROM redeemed_txs WHERE tx_hash=p_tx;
+            RETURN NULL;
+          END IF;
+          INSERT INTO credit_balances(wallet,balance) VALUES(p_wallet,p_amount)
+            ON CONFLICT(wallet) DO UPDATE SET balance=credit_balances.balance+EXCLUDED.balance,updated_at=now()
+            RETURNING balance INTO new_balance;
+          RETURN new_balance;
+        END $$`;
     })();
   }
   return schemaReady;
+}
+
+export async function redeemVerifiedCredits(wallet: string, amount: number, txHash: string): Promise<number | null> {
+  if (await txAlreadyRedeemed(txHash)) return null;
+  const rows = await db()`SELECT redeem_verified_credits(${normalizeWallet(wallet)},${amount},${normalizeTx(txHash)}) AS balance`;
+  return rows[0].balance === null ? null : Number(rows[0].balance);
 }
 
 // True if any of the hashes was already redeemed for anything -- the shared

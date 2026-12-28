@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { getItem, hasUnlocked, recordUnlock } from "@/lib/premium";
+import { getItem, hasUnlocked } from "@/lib/premium";
 import { vipUntil } from "@/lib/credits";
-import { chargeHouseSale, creditRef } from "@/lib/earnings";
+import { purchasePremiumCredit } from "@/lib/creditPurchases";
 
 export const runtime = "nodejs";
 
@@ -22,12 +22,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   }
 
-  const result = await chargeHouseSale(session.wallet, item.priceNomo, `premium:${itemId}`, () =>
-    recordUnlock(itemId, session.wallet, creditRef(), item.priceNomo),
-  );
+  const result = await purchasePremiumCredit(session.wallet, itemId);
   if (result === "insufficient") {
     return NextResponse.json({ error: "insufficient_credits", required: item.priceNomo }, { status: 402 });
   }
-  // "duplicate" means a parallel request already unlocked it (and this one was refunded).
+  if (result === "unavailable") return NextResponse.json({ error: "Item not available" }, { status: 404 });
   return NextResponse.json({ success: true });
 }

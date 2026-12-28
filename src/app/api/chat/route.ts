@@ -5,18 +5,19 @@ import { getSession } from "@/lib/auth";
 import {
   chatFreeLimit,
   reserveChatMessage,
+  chatMessageInFlight,
   refundChatMessage,
+  completeChatMessage,
   usageStats,
   consumeGuestMessage,
   refundGuestMessage,
-  debitCredits,
-  grantCredits,
 } from "@/lib/credits";
 import { veniceChat, veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING, fmt } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
 import { signVoiceReply } from "@/lib/voice";
 import { consumeGuestRateLimit } from "@/lib/guestAuth";
+import { chargeImageJob, finishImageJob, refundImageJob } from "@/lib/imageJobs";
 
 export const runtime = "nodejs";
 
@@ -113,6 +114,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Too many free messages. Try again shortly." }, { status: 429 });
     }
     if (!(await reserveChatMessage(session.wallet, girl.id, await chatFreeLimit(session.wallet), reservationId))) {
+      if (await chatMessageInFlight(session.wallet)) {
+        return NextResponse.json({ error: "Your previous message is still processing. Try again shortly." }, { status: 409 });
+      }
       return NextResponse.json(
         {
           error: "insufficient_credits",
@@ -141,15 +145,19 @@ export async function POST(request: Request) {
   let image: string | null = null;
   if (imageRequest) {
     const price = PRICING.creditsPerImage;
-    if (!(await debitCredits(session.wallet, price, `image:${girl.id}`))) {
+    const imageJob = await chargeImageJob(session.wallet, girl.id, price);
+    if (!imageJob) {
       reply += `\n\n*Private pics cost ${fmt(price)} in credits. Top up to get one.*`;
     } else if ((image = await tryImage(girl.id))) {
       await logUsage(session.wallet, "image", true, IMAGE_COST_USD);
+      await finishImageJob(imageJob);
     } else {
-      await grantCredits(session.wallet, price, `refund:image:${girl.id}`);
+      await refundImageJob(imageJob);
       reply += "\n\n*Her camera jammed, so you weren't charged for a pic.*";
     }
   }
+
+  await completeChatMessage(reservationId);
 
   return NextResponse.json({ reply, image, stats: await usageStats(session.wallet), voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
 }

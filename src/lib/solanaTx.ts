@@ -27,10 +27,9 @@ export async function sendSolTransfer(
   const mintKey = new PublicKey(info.mint as string);
   const to = new PublicKey(treasury);
   const program = new PublicKey(info.tokenProgram);
-  const tokenAccount = (holder: PublicKey) =>
-    PublicKey.findProgramAddressSync([holder.toBuffer(), program.toBuffer(), mintKey.toBuffer()], ATA_PROGRAM)[0];
-  const source = tokenAccount(owner);
-  const destination = tokenAccount(to);
+  const tokenAccount = async (holder: PublicKey) =>
+    (await PublicKey.findProgramAddress([holder.toBytes(), program.toBytes(), mintKey.toBytes()], ATA_PROGRAM))[0];
+  const [source, destination] = await Promise.all([tokenAccount(owner), tokenAccount(to)]);
   const key = (pubkey: PublicKey, isSigner = false, isWritable = false) => ({ pubkey, isSigner, isWritable });
 
   // TransferChecked: instruction 12, u64 amount, u8 decimals.

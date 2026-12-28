@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import { base58Decode, chainOf, normalizeWallet } from "@/lib/address";
+import { isGuestWallet } from "@/lib/address";
+import { guestAccountActive } from "@/lib/guestAuth";
 import { loginMessage } from "@/lib/nonce";
 
 export const SESSION_COOKIE = "nomo_session";
@@ -28,7 +30,10 @@ const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 // EVM signatures are 0x hex (personal_sign); Solana ones are base64 of the
 // 64 bytes Phantom's signMessage returns. The address decides which applies.
 export async function verifyWalletSignature(address: string, signature: string, nonce: string): Promise<boolean> {
-  const message = loginMessage(address, nonce);
+  return verifyWalletMessage(address, signature, loginMessage(address, nonce));
+}
+
+export async function verifyWalletMessage(address: string, signature: string, message: string): Promise<boolean> {
   try {
     const chain = chainOf(address);
     if (chain === "evm") {
@@ -64,6 +69,7 @@ export async function getSession(): Promise<Session | null> {
   if (!token) return null;
   try {
     const decoded = jwt.verify(token, jwtSecret()) as { wallet: string; owner?: boolean };
+    if (isGuestWallet(decoded.wallet) && !(await guestAccountActive(decoded.wallet))) return null;
     return { wallet: decoded.wallet, owner: decoded.owner === true };
   } catch {
     return null;

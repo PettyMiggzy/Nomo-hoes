@@ -3,10 +3,9 @@ import { neon } from "@neondatabase/serverless";
 import { parseAbiItem } from "viem";
 import { isGuestWallet, normalizeTx, type Chain } from "@/lib/address";
 import { publicClient } from "@/lib/auth";
-import { creditBalance, grantCredits } from "@/lib/credits";
+import { creditBalance } from "@/lib/credits";
 import { paymentConfig, type PaymentAsset } from "@/lib/payments";
 import { PRICING } from "@/lib/pricing";
-import { claimTxs, releaseTxs } from "@/lib/txGuard";
 import { solanaRpc } from "@/lib/solana";
 
 const TOKEN_SCALE = BigInt(1_000_000);
@@ -80,6 +79,17 @@ async function ensureSchema(): Promise<void> {
         scanned_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (chain,asset,signature)
       )`;
+      await sql`CREATE TABLE IF NOT EXISTS guest_solana_scan_accounts (
+        asset TEXT NOT NULL, token_account TEXT NOT NULL, before_signature TEXT,
+        complete_floor BIGINT, PRIMARY KEY(asset,token_account))`;
+      await sql`ALTER TABLE guest_solana_scan_accounts ADD COLUMN IF NOT EXISTS head_signature TEXT`;
+      await sql`CREATE TABLE IF NOT EXISTS guest_solana_scan_segments (
+        id BIGSERIAL PRIMARY KEY, asset TEXT NOT NULL, token_account TEXT NOT NULL,
+        start_signature TEXT NOT NULL, before_signature TEXT, until_signature TEXT,
+        floor_slot BIGINT NOT NULL, UNIQUE(asset,token_account,start_signature))`;
+      await sql`CREATE TABLE IF NOT EXISTS guest_solana_retry_signatures (
+        asset TEXT NOT NULL, token_account TEXT NOT NULL, signature TEXT NOT NULL,
+        slot BIGINT NOT NULL, PRIMARY KEY(asset,token_account,signature))`;
       await sql`CREATE TABLE IF NOT EXISTS guest_order_assignment_log (
         id TEXT PRIMARY KEY,
         payment_id TEXT NOT NULL,
@@ -90,6 +100,68 @@ async function ensureSchema(): Promise<void> {
         UNIQUE (payment_id),
         UNIQUE (transaction_id)
       )`;
+      await sql`CREATE TABLE IF NOT EXISTS redeemed_txs (
+        tx_hash TEXT PRIMARY KEY, purpose TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await sql`CREATE OR REPLACE FUNCTION settle_guest_order(p_order TEXT,p_incoming TEXT,p_owner TEXT)
+        RETURNS TEXT LANGUAGE plpgsql AS $$
+        DECLARE o guest_credit_orders%ROWTYPE; p guest_incoming_payments%ROWTYPE; ledger_id BIGINT; credit_wallet TEXT;
+        BEGIN
+          SELECT * INTO o FROM guest_credit_orders WHERE id=p_order FOR UPDATE;
+          SELECT * INTO p FROM guest_incoming_payments WHERE id=p_incoming FOR UPDATE;
+          IF NOT FOUND OR o.id IS NULL OR o.status NOT IN ('open','expired') OR o.transaction_id IS NOT NULL
+            OR p.status<>'unmatched' THEN RETURN 'missed'; END IF;
+          IF o.chain<>p.chain OR o.asset<>p.asset OR lower(o.token)<>lower(p.token) THEN RETURN 'missed'; END IF;
+          IF p_owner IS NULL AND (o.amount_base<>p.amount_base OR p.received_at<o.created_at
+            OR p.received_at>o.reserve_until OR p.block_number<=o.created_block) THEN RETURN 'missed'; END IF;
+          SELECT COALESCE(converted_to,o.wallet) INTO credit_wallet FROM guest_accounts WHERE wallet=o.wallet FOR UPDATE;
+          PERFORM pg_advisory_xact_lock(hashtext(p.transaction_id));
+          INSERT INTO redeemed_txs(tx_hash,purpose) VALUES(p.transaction_id,'credits') ON CONFLICT DO NOTHING;
+          IF NOT FOUND THEN
+            UPDATE guest_incoming_payments SET status='already_used' WHERE id=p.id;
+            RETURN 'used';
+          END IF;
+          INSERT INTO credit_ledger(wallet,delta,reason,tx_hash)
+            VALUES(credit_wallet,p.amount_base/1000000.0,CASE WHEN p_owner IS NULL THEN 'guest_order' ELSE 'guest_order:manual' END,p.transaction_id)
+            ON CONFLICT(tx_hash) DO NOTHING RETURNING id INTO ledger_id;
+          IF ledger_id IS NULL THEN
+            DELETE FROM redeemed_txs WHERE tx_hash=p.transaction_id;
+            UPDATE guest_incoming_payments SET status='already_used' WHERE id=p.id;
+            RETURN 'used';
+          END IF;
+          INSERT INTO credit_balances(wallet,balance) VALUES(credit_wallet,p.amount_base/1000000.0)
+            ON CONFLICT(wallet) DO UPDATE SET balance=credit_balances.balance+EXCLUDED.balance,updated_at=now();
+          UPDATE guest_credit_orders SET status='paid',transaction_id=p.transaction_id,paid_at=now(),amount_reserved=false WHERE id=o.id;
+          UPDATE guest_incoming_payments SET status='assigned',order_id=o.id WHERE id=p.id;
+          IF p_owner IS NOT NULL THEN
+            INSERT INTO guest_order_assignment_log(id,payment_id,order_id,transaction_id,owner_wallet)
+              VALUES(gen_random_uuid()::text,p.id,o.id,p.transaction_id,p_owner);
+          END IF;
+          RETURN 'paid';
+        END $$`;
+      await sql`CREATE OR REPLACE FUNCTION recover_interrupted_guest_order(p_order TEXT)
+        RETURNS TEXT LANGUAGE plpgsql AS $$
+        DECLARE o guest_credit_orders%ROWTYPE; credited_wallet TEXT; ledger_wallet TEXT;
+        BEGIN
+          SELECT * INTO o FROM guest_credit_orders WHERE id=p_order AND status='processing' FOR UPDATE;
+          IF NOT FOUND OR o.created_at>now()-interval '5 minutes' OR o.transaction_id IS NULL THEN RETURN 'unchanged'; END IF;
+          SELECT COALESCE(converted_to,o.wallet) INTO credited_wallet FROM guest_accounts WHERE wallet=o.wallet FOR UPDATE;
+          SELECT wallet INTO ledger_wallet FROM credit_ledger WHERE lower(tx_hash)=lower(o.transaction_id) LIMIT 1;
+          IF ledger_wallet=credited_wallet THEN
+            UPDATE guest_credit_orders SET status='paid',paid_at=COALESCE(paid_at,now()),amount_reserved=false WHERE id=o.id;
+            UPDATE guest_incoming_payments SET status='assigned',order_id=o.id
+              WHERE transaction_id=o.transaction_id AND chain=o.chain;
+            RETURN 'paid';
+          END IF;
+          IF ledger_wallet IS NULL THEN
+            DELETE FROM redeemed_txs WHERE tx_hash=o.transaction_id AND purpose='credits';
+          ELSE
+            UPDATE guest_incoming_payments SET status='already_used'
+              WHERE transaction_id=o.transaction_id AND chain=o.chain AND status='unmatched';
+          END IF;
+          UPDATE guest_credit_orders SET status=CASE WHEN open_until<=now() THEN 'expired' ELSE 'open' END,
+            transaction_id=NULL WHERE id=o.id;
+          RETURN 'reset';
+        END $$`;
       await sql`UPDATE guest_credit_orders SET amount_reserved = false WHERE reserve_until <= now() AND amount_reserved`;
       await sql`UPDATE guest_credit_orders SET status = 'expired' WHERE status = 'open' AND open_until <= now()`;
     })().catch((error) => {
@@ -226,7 +298,7 @@ export function guestOrderMatches(
 async function findScanFloor(chain: Chain, asset: PaymentAsset, recentFloor: bigint): Promise<bigint> {
   const rows = await db()`SELECT MIN(created_block) AS first_block FROM guest_credit_orders
     WHERE chain = ${chain} AND asset = ${asset} AND status IN ('open','expired')
-      AND transaction_id IS NULL AND created_block IS NOT NULL`;
+      AND transaction_id IS NULL AND reserve_until>now() AND created_block IS NOT NULL`;
   if (rows[0]?.first_block !== null && rows[0]?.first_block !== undefined) return BigInt(String(rows[0].first_block));
   return recentFloor;
 }
@@ -242,6 +314,23 @@ export function planForwardEvmScan(finalized: bigint, floor: bigint, lastBlock: 
     from = to + BigInt(1);
   }
   return ranges;
+}
+
+// Always inspect the head, then advance a bounded saved cursor through any
+// gap. A long pause never hides a payment in the newest blocks.
+export function planReconciledEvmScan(
+  finalized: bigint, floor: bigint, lastBlock: bigint | null,
+  span = SCAN_BLOCK_SPAN, chunks = BACKFILL_CHUNKS_PER_SCAN,
+): { recent: EvmBlockRange; backfill: EvmBlockRange[]; nextBlock: bigint } {
+  const recent = { from: finalized >= span ? finalized - span + BigInt(1) : BigInt(0), to: finalized };
+  const backfill: EvmBlockRange[] = [];
+  let cursor = lastBlock === null || lastBlock < floor ? floor : lastBlock + BigInt(1);
+  for (let i = 0; i < chunks && cursor < recent.from; i++) {
+    const to = cursor + span - BigInt(1) < recent.from ? cursor + span - BigInt(1) : recent.from - BigInt(1);
+    backfill.push({ from: cursor, to });
+    cursor = to + BigInt(1);
+  }
+  return { recent, backfill, nextBlock: cursor >= recent.from ? finalized : cursor - BigInt(1) };
 }
 
 export function planEvmScan(
@@ -319,17 +408,17 @@ async function scanEvm(asset: PaymentAsset): Promise<Incoming[]> {
   const state = await db()`SELECT last_block,checked_at FROM guest_order_scan_state WHERE chain='evm' AND asset=${asset} LIMIT 1`;
   if (state.length && Date.now() - new Date(String(state[0].checked_at)).getTime() < SCAN_CACHE_MS) return [];
   const lastBlock = state[0]?.last_block === null || state[0]?.last_block === undefined ? null : BigInt(String(state[0].last_block));
-  const ranges = planForwardEvmScan(finalized, floor, lastBlock);
+  const plan = planReconciledEvmScan(finalized, floor, lastBlock);
   const blockTimes = new Map<string, Date>();
   const incoming: Incoming[] = [];
-  for (const range of ranges) {
+  for (const range of [plan.recent, ...plan.backfill]) {
     const found = await scanEvmRange(asset, config.token, config.treasury, range, blockTimes);
     await storeIncoming(found);
     incoming.push(...found);
-    await db()`INSERT INTO guest_order_scan_state(chain,asset,last_block,checked_at)
-      VALUES('evm',${asset},${range.to.toString()},now()) ON CONFLICT(chain,asset) DO UPDATE
-      SET last_block=GREATEST(COALESCE(guest_order_scan_state.last_block,0),EXCLUDED.last_block),checked_at=now()`;
   }
+  await db()`INSERT INTO guest_order_scan_state(chain,asset,last_block,checked_at)
+    VALUES('evm',${asset},${plan.nextBlock.toString()},now()) ON CONFLICT(chain,asset) DO UPDATE
+    SET last_block=GREATEST(COALESCE(guest_order_scan_state.last_block,0),EXCLUDED.last_block),checked_at=now()`;
   return incoming;
 }
 
@@ -338,65 +427,122 @@ type SolanaSignature = { signature: string; blockTime: number | null; slot: numb
 type SolanaParsed = {
   meta: { err: unknown; preTokenBalances: SolanaTokenBalance[]; postTokenBalances: SolanaTokenBalance[] };
   transaction: { signatures: string[] };
+  blockTime?: number | null;
 } | null;
 
 async function scanSolana(asset: PaymentAsset): Promise<Incoming[]> {
   const config = paymentConfig("sol", asset);
   if (!config.token || !config.treasury) return [];
+  const mint = config.token;
+  const treasury = config.treasury;
   await ensureSchema();
   const state = await db()`SELECT checked_at FROM guest_order_scan_state WHERE chain='sol' AND asset=${asset} LIMIT 1`;
   if (state.length && Date.now() - new Date(String(state[0].checked_at)).getTime() < SCAN_CACHE_MS) return [];
   const tokenAccounts = await solanaRpc<{ value: { pubkey: string }[] }>("getTokenAccountsByOwner", [
-    config.treasury,
-    { mint: config.token },
+    treasury,
+    { mint },
     { encoding: "jsonParsed", commitment: "finalized" },
   ]);
   const incoming: Incoming[] = [];
-  const scannedSignatures: string[] = [];
+  const floorRows = await db()`SELECT MIN(created_block) AS first_slot FROM guest_credit_orders
+    WHERE chain='sol' AND asset=${asset} AND status IN ('open','expired') AND transaction_id IS NULL AND reserve_until>now()`;
+  const floorSlot = floorRows[0]?.first_slot === null || floorRows[0]?.first_slot === undefined
+    ? null : BigInt(String(floorRows[0].first_slot));
   for (const tokenAccount of tokenAccounts.value) {
-    const signatures = await solanaRpc<SolanaSignature[]>("getSignaturesForAddress", [
-      tokenAccount.pubkey,
-      { commitment: "finalized", limit: 1000 },
-    ]);
-    const signatureList = signatures.map((entry) => entry.signature);
-    const knownRows = signatureList.length
-      ? await db()`SELECT signature FROM guest_scanned_signatures WHERE chain='sol' AND asset=${asset} AND signature=ANY(${signatureList})`
-      : [];
-    const known = new Set(knownRows.map((row) => String(row.signature)));
-    const todo = signatures.filter((entry) => !known.has(entry.signature)).slice(0, 20);
-    for (const signature of todo) {
-      if (signature.err || signature.blockTime === null) {
-        scannedSignatures.push(signature.signature);
-        continue;
+    const account = tokenAccount.pubkey;
+    const processEntries = async (entries: SolanaSignature[]) => {
+      const ids = entries.map((entry) => entry.signature);
+      const knownRows = ids.length ? await db()`SELECT signature FROM guest_scanned_signatures
+        WHERE chain='sol' AND asset=${asset} AND signature=ANY(${ids})` : [];
+      const known = new Set(knownRows.map((row) => String(row.signature)));
+      const completed: string[] = [];
+      const payments: Incoming[] = [];
+      for (const entry of entries) {
+        if (known.has(entry.signature)) { completed.push(entry.signature); continue; }
+        if (entry.err) {
+          completed.push(entry.signature);
+          continue;
+        }
+        const tx = await solanaRpc<SolanaParsed>("getTransaction", [entry.signature, {
+          encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 1,
+        }]);
+        const blockTime = entry.blockTime ?? tx?.blockTime;
+        if (!tx || blockTime === null || blockTime === undefined) {
+          await db()`INSERT INTO guest_solana_retry_signatures(asset,token_account,signature,slot)
+            VALUES(${asset},${account},${entry.signature},${entry.slot}) ON CONFLICT DO NOTHING`;
+          continue;
+        }
+        if (!tx.meta || tx.meta.err || tx.transaction.signatures[0] !== entry.signature) {
+          completed.push(entry.signature);
+          continue;
+        }
+        const total = (items: SolanaTokenBalance[]) => items
+          .filter((item) => item.mint === mint && item.owner === treasury)
+          .reduce((sum, item) => sum + BigInt(item.uiTokenAmount.amount), BigInt(0));
+        const amount = total(tx.meta.postTokenBalances) - total(tx.meta.preTokenBalances);
+        if (amount > BigInt(0)) {
+          const payment: Incoming = {
+            id: randomUUID(), chain: "sol", asset, token: mint, transactionId: entry.signature,
+            eventIndex: 0, amountBase: amount.toString(), receivedAt: new Date(blockTime * 1000), blockNumber: BigInt(entry.slot),
+          };
+          payments.push(payment);
+        }
+        completed.push(entry.signature);
       }
-      const tx = await solanaRpc<SolanaParsed>("getTransaction", [signature.signature, {
-        encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 1,
-      }]);
-      if (!tx || tx.meta.err || tx.transaction.signatures[0] !== signature.signature) {
-        scannedSignatures.push(signature.signature);
-        continue;
+      await storeIncoming(payments);
+      incoming.push(...payments);
+      if (completed.length) {
+        await db()`INSERT INTO guest_scanned_signatures(chain,asset,signature)
+          SELECT 'sol',${asset},t.signature FROM unnest(${completed}::text[]) AS t(signature) ON CONFLICT DO NOTHING`;
+        await db()`DELETE FROM guest_solana_retry_signatures WHERE asset=${asset} AND token_account=${account}
+          AND signature=ANY(${completed})`;
       }
-      const total = (items: SolanaTokenBalance[]) => items
-        .filter((item) => item.mint === config.token && item.owner === config.treasury)
-        .reduce((sum, item) => sum + BigInt(item.uiTokenAmount.amount), BigInt(0));
-      const amount = total(tx.meta.postTokenBalances) - total(tx.meta.preTokenBalances);
-      scannedSignatures.push(signature.signature);
-      if (amount <= BigInt(0)) continue;
-      incoming.push({
-        id: randomUUID(), chain: "sol", asset, token: config.token, transactionId: signature.signature,
-        eventIndex: 0, amountBase: amount.toString(), receivedAt: new Date(signature.blockTime * 1000), blockNumber: BigInt(signature.slot),
-      });
+    };
+    const head = await solanaRpc<SolanaSignature[]>("getSignaturesForAddress", [account, { commitment: "finalized", limit: 1 }]);
+    if (head.length) {
+      const stateRows = await db()`SELECT head_signature FROM guest_solana_scan_accounts WHERE asset=${asset} AND token_account=${account}`;
+      const previousHead = stateRows[0]?.head_signature ? String(stateRows[0].head_signature) : null;
+      if (head[0].signature !== previousHead) {
+        await db()`INSERT INTO guest_solana_scan_segments(asset,token_account,start_signature,until_signature,floor_slot)
+          VALUES(${asset},${account},${head[0].signature},${previousHead},${(floorSlot ?? BigInt(head[0].slot)).toString()})
+          ON CONFLICT(asset,token_account,start_signature) DO NOTHING`;
+        await db()`INSERT INTO guest_solana_scan_accounts(asset,token_account,head_signature)
+          VALUES(${asset},${account},${head[0].signature}) ON CONFLICT(asset,token_account) DO UPDATE
+          SET head_signature=EXCLUDED.head_signature`;
+      }
     }
+    const newestRows = await db()`SELECT * FROM guest_solana_scan_segments WHERE asset=${asset} AND token_account=${account}
+      ORDER BY id DESC LIMIT 1`;
+    const oldestRows = await db()`SELECT * FROM guest_solana_scan_segments WHERE asset=${asset} AND token_account=${account}
+      ORDER BY id ASC LIMIT 1`;
+    const segments = [...newestRows, ...oldestRows.filter((row) => row.id !== newestRows[0]?.id)];
+    for (const [index, segment] of segments.entries()) {
+      const pages = index === 0 && segments.length > 1 ? 1 : 3;
+      let before = segment.before_signature ? String(segment.before_signature) : null;
+      for (let page = 0; page < pages; page++) {
+        const options: { commitment: string; limit: number; before?: string; until?: string } =
+          { commitment: "finalized", limit: 50 };
+        if (before) options.before = before;
+        if (segment.until_signature) options.until = String(segment.until_signature);
+        const entries = await solanaRpc<SolanaSignature[]>("getSignaturesForAddress", [account, options]);
+        await processEntries(entries);
+        const last = entries.at(-1);
+        const complete = entries.length < 50 || (!segment.until_signature && last && BigInt(last.slot) <= BigInt(String(segment.floor_slot)));
+        if (complete) {
+          await db()`DELETE FROM guest_solana_scan_segments WHERE id=${String(segment.id)}`;
+          break;
+        }
+        before = last!.signature;
+        await db()`UPDATE guest_solana_scan_segments SET before_signature=${before} WHERE id=${String(segment.id)}`;
+      }
+    }
+    const retryRows = await db()`SELECT signature,slot FROM guest_solana_retry_signatures
+      WHERE asset=${asset} AND token_account=${account} ORDER BY slot DESC LIMIT 20`;
+    await processEntries(retryRows.map((row) => ({ signature: String(row.signature), slot: Number(row.slot), blockTime: null, err: null })));
   }
-  await storeIncoming(incoming);
-  for (const signature of scannedSignatures) await markSolanaSignature(asset, signature);
   await db()`INSERT INTO guest_order_scan_state(chain,asset,last_block,checked_at)
     VALUES('sol',${asset},NULL,now()) ON CONFLICT(chain,asset) DO UPDATE SET checked_at=now()`;
   return incoming;
-}
-
-async function markSolanaSignature(asset: PaymentAsset, signature: string): Promise<void> {
-  await db()`INSERT INTO guest_scanned_signatures(chain,asset,signature) VALUES('sol',${asset},${signature}) ON CONFLICT DO NOTHING`;
 }
 
 async function storeIncoming(payments: Incoming[]): Promise<void> {
@@ -419,90 +565,21 @@ async function scan(chain: Chain, asset: PaymentAsset): Promise<void> {
 async function creditPayment(orderId: string, incomingId: string, assignedBy?: string): Promise<"paid" | "used" | "missed"> {
   await ensureSchema();
   const sql = db();
-  const rows = await sql`SELECT o.*, p.id AS payment_id, p.transaction_id AS payment_tx,
-    p.amount_base AS payment_amount, p.received_at AS payment_time, p.status AS payment_status,
-    p.token AS payment_token, p.chain AS payment_chain, p.asset AS payment_asset
-    FROM guest_credit_orders o JOIN guest_incoming_payments p ON p.id=${incomingId}
-    WHERE o.id=${orderId} LIMIT 1`;
-  const row = rows[0] as Record<string, unknown> | undefined;
-  if (!row || row.payment_status !== "unmatched" || row.transaction_id || row.status === "paid") return "missed";
-  const txHash = normalizeTx(String(row.payment_tx));
-  const paymentTime = new Date(String(row.payment_time));
-  const createdAt = new Date(String(row.created_at));
-  const reserveUntil = new Date(String(row.reserve_until));
-  const paidAmountBase = String(row.payment_amount);
-  if (!assignedBy && !guestOrderMatches(
-    {
-      chain: String(row.chain) as Chain,
-      asset: String(row.asset) as PaymentAsset,
-      token: String(row.token),
-      amountBase: String(row.amount_base),
-      createdAt,
-      reserveUntil,
-      createdBlock: BigInt(String(row.created_block)),
-    },
-    {
-      chain: String(row.payment_chain) as Chain,
-      asset: String(row.payment_asset) as PaymentAsset,
-      token: String(row.payment_token),
-      amountBase: paidAmountBase,
-      receivedAt: paymentTime,
-      blockNumber: BigInt(String(row.block_number)),
-    },
-  )) return "missed";
-  const reserved = await sql`UPDATE guest_credit_orders SET status='processing',transaction_id=${txHash}
-    WHERE id=${orderId} AND transaction_id IS NULL AND status IN ('open','expired') RETURNING wallet`;
-  if (!reserved.length) return "missed";
-  if (!(await claimTxs("credits", txHash))) {
-    await sql`UPDATE guest_credit_orders SET status=CASE WHEN open_until <= now() THEN 'expired' ELSE 'open' END,transaction_id=NULL WHERE id=${orderId} AND status='processing' AND transaction_id=${txHash}`;
-    await sql`UPDATE guest_incoming_payments SET status='already_used' WHERE id=${incomingId} AND status='unmatched'`;
-    return "used";
-  }
-  const amount = Number(BigInt(paidAmountBase)) / Number(TOKEN_SCALE);
-  try {
-    const balance = await grantCredits(String(row.wallet), amount, assignedBy ? "guest_order:manual" : "guest_order", txHash);
-    if (balance === null) {
-      await releaseTxs(txHash);
-      await sql`UPDATE guest_credit_orders SET status=CASE WHEN open_until <= now() THEN 'expired' ELSE 'open' END,transaction_id=NULL WHERE id=${orderId} AND status='processing' AND transaction_id=${txHash}`;
-      await sql`UPDATE guest_incoming_payments SET status='already_used' WHERE id=${incomingId} AND status='unmatched'`;
-      return "used";
-    }
-    const done = await sql`UPDATE guest_credit_orders SET status='paid',paid_at=now(),amount_reserved=false
-      WHERE id=${orderId} AND status='processing' AND transaction_id=${txHash} RETURNING id`;
-    if (!done.length) throw new Error("Could not finalize credit order");
-    const payment = await sql`UPDATE guest_incoming_payments SET status='assigned',order_id=${orderId}
-      WHERE id=${incomingId} AND status IN ('unmatched','already_used') RETURNING id`;
-    if (!payment.length) throw new Error("Incoming payment was already assigned");
-    if (assignedBy) {
-      try {
-        await sql`INSERT INTO guest_order_assignment_log(id,payment_id,order_id,transaction_id,owner_wallet)
-          VALUES (${randomUUID()},${incomingId},${orderId},${txHash},${assignedBy})`;
-      } catch (error) {
-        console.error("Could not log manual guest order assignment", error);
-      }
-    }
-    return "paid";
-  } catch (error) {
-    const ledger = await sql`SELECT 1 FROM credit_ledger WHERE lower(tx_hash)=${txHash.toLowerCase()} LIMIT 1`.catch(() => []);
-    if (ledger.length) {
-      await sql`UPDATE guest_credit_orders SET status='paid',paid_at=COALESCE(paid_at,now()),amount_reserved=false
-        WHERE id=${orderId} AND status='processing' AND transaction_id=${txHash}`;
-      await sql`UPDATE guest_incoming_payments SET status='assigned',order_id=${orderId} WHERE id=${incomingId} AND status IN ('unmatched','already_used')`;
-      return "paid";
-    }
-    await releaseTxs(txHash);
-    await sql`UPDATE guest_credit_orders SET status=CASE WHEN open_until <= now() THEN 'expired' ELSE 'open' END,transaction_id=NULL WHERE id=${orderId} AND status='processing' AND transaction_id=${txHash}`;
-    throw error;
-  }
+  const rows = await sql`SELECT settle_guest_order(${orderId},${incomingId},${assignedBy ?? null}) AS result`;
+  return rows[0].result as "paid" | "used" | "missed";
 }
 
-async function autoMatch(wallet: string, orderId: string): Promise<void> {
+async function recoverInterruptedOrder(orderId: string): Promise<void> {
+  await db()`SELECT recover_interrupted_guest_order(${orderId})`;
+}
+
+async function autoMatch(wallet: string, orderId: string, scanFirst = true): Promise<void> {
   const orderRows = await db()`SELECT * FROM guest_credit_orders WHERE id=${orderId} AND wallet=${wallet} LIMIT 1`;
   const order = orderRows[0] as Record<string, unknown> | undefined;
   if (!order || order.status === "paid" || order.transaction_id) return;
   const chain = String(order.chain) as Chain;
   const asset = String(order.asset) as PaymentAsset;
-  await scan(chain, asset);
+  if (scanFirst) await scan(chain, asset);
   const payments = await db()`SELECT id FROM guest_incoming_payments WHERE chain=${chain} AND asset=${asset}
     AND token=${String(order.token)} AND amount_base=${String(order.amount_base)} AND status='unmatched'
     AND received_at >= ${new Date(String(order.created_at)).toISOString()}
@@ -517,10 +594,28 @@ async function autoMatch(wallet: string, orderId: string): Promise<void> {
 export async function checkGuestOrder(wallet: string, id: string): Promise<GuestOrder | null> {
   const order = await getGuestOrder(wallet, id);
   if (!order) return null;
-  if (order.status !== "paid" && order.status !== "processing" && Date.now() <= new Date(order.reserveUntil).getTime()) {
+  if (order.status === "processing") await recoverInterruptedOrder(order.id);
+  if (order.status !== "paid" && Date.now() <= new Date(order.reserveUntil).getTime()) {
     await autoMatch(wallet, order.id);
   }
   return getGuestOrder(wallet, id);
+}
+
+export async function reconcileGuestPayments(): Promise<void> {
+  await ensureSchema();
+  await Promise.all(([ ["evm", "USDG"], ["sol", "USDG"], ["sol", "USDC"] ] as const)
+    .map(([chain, asset]) => scan(chain, asset)));
+  const rows = await db()`SELECT id,wallet,status FROM guest_credit_orders
+    WHERE status='processing' OR (status IN ('open','expired') AND transaction_id IS NULL AND reserve_until>now()
+      AND EXISTS(SELECT 1 FROM guest_incoming_payments p WHERE p.status='unmatched' AND p.chain=guest_credit_orders.chain
+        AND p.asset=guest_credit_orders.asset AND lower(p.token)=lower(guest_credit_orders.token)
+        AND p.amount_base=guest_credit_orders.amount_base AND p.received_at>=guest_credit_orders.created_at
+        AND p.received_at<=guest_credit_orders.reserve_until AND p.block_number>guest_credit_orders.created_block))
+    ORDER BY created_at LIMIT 100`;
+  for (const row of rows) {
+    if (row.status === "processing") await recoverInterruptedOrder(String(row.id));
+    await autoMatch(String(row.wallet), String(row.id), false);
+  }
 }
 
 export async function ownerGuestOrderData(): Promise<{
@@ -528,7 +623,7 @@ export async function ownerGuestOrderData(): Promise<{
   orders: GuestOrder[];
 }> {
   await ensureSchema();
-  await Promise.all(([["evm", "USDG"], ["sol", "USDG"], ["sol", "USDC"]] as const).map(([chain, asset]) => scan(chain, asset)));
+  await reconcileGuestPayments();
   const payments = await db()`SELECT id,chain,asset,transaction_id,amount_base,received_at FROM guest_incoming_payments
     WHERE status='unmatched' ORDER BY received_at DESC LIMIT 200`;
   const orderRows = await db()`SELECT * FROM guest_credit_orders WHERE status IN ('open','expired') AND transaction_id IS NULL ORDER BY created_at DESC LIMIT 200`;

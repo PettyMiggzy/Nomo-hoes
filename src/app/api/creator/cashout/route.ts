@@ -14,7 +14,8 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session || session.owner) return NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 });
   if (isGuestWallet(session.wallet)) return NextResponse.json({ error: "Guest accounts can't cash out" }, { status: 403 });
-  if (!(await getCreator(session.wallet))) return NextResponse.json({ error: "Not a creator" }, { status: 404 });
+  const creator = await getCreator(session.wallet);
+  if (!creator || creator.status !== "verified") return NextResponse.json({ error: "Creator verification is required for payouts" }, { status: 403 });
 
   const b = (await request.json().catch(() => ({}))) as { amount?: number };
   const amount = Math.floor(Number(b.amount) * 100) / 100;

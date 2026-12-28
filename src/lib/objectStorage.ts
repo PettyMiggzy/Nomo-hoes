@@ -1,5 +1,6 @@
 import "server-only";
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { parseSingleRange } from "@/lib/httpRange";
 
 export function objectStorageReady(): boolean {
   return Boolean(process.env.NEON_S3_ENDPOINT && process.env.NEON_S3_REGION && process.env.NEON_S3_BUCKET &&
@@ -29,18 +30,9 @@ export async function servePrivateObject(key: string, request: Request): Promise
   let start = 0;
   let end = size - 1;
   if (requested) {
-    const match = /^bytes=(\d*)-(\d*)$/.exec(requested);
-    if (!match || (!match[1] && !match[2])) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-    if (match[1]) {
-      start = Number(match[1]);
-      end = match[2] ? Number(match[2]) : size - 1;
-    } else {
-      const suffix = Number(match[2]);
-      start = Math.max(0, size - suffix);
-    }
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= size || end >= size) {
-      return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-    }
+    const parsed = parseSingleRange(requested, size);
+    if (!parsed) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+    ({ start, end } = parsed);
     range = `bytes=${start}-${end}`;
   }
   const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range }));

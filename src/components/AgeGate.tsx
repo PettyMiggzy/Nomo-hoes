@@ -1,11 +1,27 @@
 "use client";
 
 import Image from "next/image";
-import { useAgeVerified } from "@/lib/ageGate";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-export default function AgeGate() {
-  const { verified, confirm } = useAgeVerified();
+export default function AgeGate({ verified }: { verified: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   if (verified) return null;
+
+  const confirm = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/age", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adult: true }) });
+      if (!response.ok) throw new Error("Could not confirm your age. Try again.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Try again.");
+      setBusy(false);
+    }
+  };
 
   const leave = () => {
     window.location.href = "https://www.google.com";
@@ -40,11 +56,13 @@ export default function AgeGate() {
           </p>
           <div className="flex flex-col gap-2 pt-2">
             <button
-              onClick={confirm}
+              onClick={() => void confirm()}
+              disabled={busy}
               className="w-full rounded-full bg-yellow-400 px-5 py-3 text-sm font-bold text-black transition hover:bg-yellow-300"
             >
               I&apos;m 18+ — Let Me In
             </button>
+            {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
             <button
               onClick={leave}
               className="w-full rounded-full border border-white/10 px-5 py-3 text-sm font-semibold text-neutral-400 transition hover:bg-white/5"

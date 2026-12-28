@@ -6,6 +6,8 @@ import { allItems, createItem, premiumRevenue, updateItem, type PremiumKind } fr
 import { PRICING } from "@/lib/pricing";
 import { isCategory } from "@/lib/categories";
 import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
+import { limitedFormData, UploadTooLarge } from "@/lib/limitedUpload";
+import { matchesMediaBytes } from "@/lib/mediaBytes";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -33,7 +35,12 @@ export async function POST(request: Request) {
   if (!(await requireOwner())) return NextResponse.json({ error: "Owner only" }, { status: 403 });
   if (!objectStorageReady()) return NextResponse.json({ error: "Uploads are unavailable right now." }, { status: 503 });
 
-  const form = await request.formData();
+  let form: FormData;
+  try { form = await limitedFormData(request, 40 * 1024 * 1024 + 6 * 1024 * 1024); }
+  catch (error) {
+    return NextResponse.json({ error: error instanceof UploadTooLarge ? "Upload is too large" : "Invalid upload" },
+      { status: error instanceof UploadTooLarge ? 413 : 400 });
+  }
   const girl = getGirl(String(form.get("girlId") ?? ""));
   const kind = String(form.get("kind")) as PremiumKind;
   const title = String(form.get("title") ?? "").trim().slice(0, 80);
@@ -50,6 +57,16 @@ export async function POST(request: Request) {
   if (!(teaser instanceof File) || !MEDIA_TYPES.photo.includes(teaser.type)) {
     return NextResponse.json({ error: "teaser must be an image" }, { status: 400 });
   }
+  if (media.size > (kind === "clip" ? 40 : 10) * 1024 * 1024 || teaser.size > 5 * 1024 * 1024) {
+    return NextResponse.json({ error: "Media or teaser exceeds the upload limit" }, { status: 413 });
+  }
+  const [mediaBytes, teaserBytes] = await Promise.all([
+    media.arrayBuffer().then((buffer) => Buffer.from(buffer)),
+    teaser.arrayBuffer().then((buffer) => Buffer.from(buffer)),
+  ]);
+  if (!(await matchesMediaBytes(mediaBytes, media.type)) || !(await matchesMediaBytes(teaserBytes, teaser.type))) {
+    return NextResponse.json({ error: "Media bytes do not match the declared file types" }, { status: 400 });
+  }
   const priceIn = Number(form.get("price"));
   const price = Number.isFinite(priceIn) && priceIn > 0 ? priceIn : kind === "photo" ? PRICING.premiumPhotoPrice : PRICING.premiumClipPrice;
 
@@ -58,8 +75,8 @@ export async function POST(request: Request) {
   const teaserId = randomUUID();
   const teaserKey = `premium-teasers/${teaserId}.${ext(teaser)}`;
   await Promise.all([
-    putPrivateObject(mediaKey, Buffer.from(await media.arrayBuffer()), media.type),
-    putPrivateObject(teaserKey, Buffer.from(await teaser.arrayBuffer()), teaser.type),
+    putPrivateObject(mediaKey, mediaBytes, media.type),
+    putPrivateObject(teaserKey, teaserBytes, teaser.type),
   ]);
   const item = await createItem(girl.id, kind, title, category, `neon:${mediaKey}`, `/api/storage/teaser/premium/${teaserId}.${ext(teaser)}`, price);
   return NextResponse.json({ item });

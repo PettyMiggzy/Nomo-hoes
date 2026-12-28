@@ -5,6 +5,7 @@ import { getCreator, setCreatorAvatar } from "@/lib/creatorProfile";
 import { makeAvatar } from "@/lib/teaser";
 import { normalizeWallet } from "@/lib/address";
 import { objectStorageReady, putPrivateObject } from "@/lib/objectStorage";
+import { limitedFormData, UploadTooLarge } from "@/lib/limitedUpload";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,13 @@ export async function POST(request: Request) {
   if (!(await getCreator(session.wallet))) return NextResponse.json({ error: "Create your creator profile first" }, { status: 400 });
   if (!objectStorageReady()) return NextResponse.json({ error: "Uploads are unavailable right now." }, { status: 503 });
 
-  const file = (await request.formData()).get("avatar");
+  let form: FormData;
+  try { form = await limitedFormData(request, MAX_BYTES + 64 * 1024); }
+  catch (error) {
+    return NextResponse.json({ error: error instanceof UploadTooLarge ? "Image must be under 4MB" : "Invalid upload" },
+      { status: error instanceof UploadTooLarge ? 413 : 400 });
+  }
+  const file = form.get("avatar");
   if (!(file instanceof File) || !file.type.startsWith("image/")) {
     return NextResponse.json({ error: "Upload an image" }, { status: 400 });
   }

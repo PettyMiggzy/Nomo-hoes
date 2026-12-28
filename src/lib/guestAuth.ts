@@ -18,6 +18,8 @@ function ensureSchema(): Promise<void> {
           recovery_hash TEXT UNIQUE NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
+      await sql`ALTER TABLE guest_accounts ADD COLUMN IF NOT EXISTS converted_to TEXT`;
+      await sql`ALTER TABLE guest_accounts ADD COLUMN IF NOT EXISTS converted_at TIMESTAMPTZ`;
       await sql`
         CREATE TABLE IF NOT EXISTS guest_auth_limits (
           scope TEXT NOT NULL,
@@ -70,6 +72,12 @@ export async function consumeGuestRateLimit(
 
 export type CreatedGuestAccount = { wallet: string; recoveryCode: string };
 
+export async function guestAccountActive(wallet: string): Promise<boolean> {
+  await ensureSchema();
+  const rows = await db()`SELECT 1 FROM guest_accounts WHERE wallet=${wallet} AND converted_to IS NULL`;
+  return rows.length > 0;
+}
+
 export async function createGuestAccount(ip: string): Promise<CreatedGuestAccount | null> {
   if (!(await consumeGuestRateLimit("create", ip, 5, 60))) return null;
   await ensureSchema();
@@ -92,6 +100,6 @@ export async function recoverGuestAccount(ip: string, code: string): Promise<{ w
   if (!/^[0-9a-f]{64}$/i.test(code)) return { wallet: null, limited: false };
   await ensureSchema();
   const recoveryHash = createHash("sha256").update(code.toLowerCase()).digest("hex");
-  const rows = await db()`SELECT wallet FROM guest_accounts WHERE recovery_hash = ${recoveryHash} LIMIT 1`;
+  const rows = await db()`SELECT wallet FROM guest_accounts WHERE recovery_hash = ${recoveryHash} AND converted_to IS NULL LIMIT 1`;
   return { wallet: rows.length ? String(rows[0].wallet) : null, limited: false };
 }

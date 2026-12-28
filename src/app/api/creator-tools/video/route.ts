@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { creatorPromptError } from "@/lib/creatorSafety";
 import { creatorToolWallet } from "@/lib/creatorToolAuth";
-import { creditBalance, debitCredits } from "@/lib/credits";
-import { createToolJob, deleteToolJob, failAndRefundToolJob, markVideoQueued } from "@/lib/creatorTools";
+import { creditBalance } from "@/lib/credits";
+import { createToolJob, failAndRefundToolJob, markVideoQueued } from "@/lib/creatorTools";
 import { objectStorageReady } from "@/lib/objectStorage";
 
 export const runtime = "nodejs";
@@ -46,8 +46,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Video is temporarily unavailable because the provider cost rose. No credits were charged." }, { status: 503 });
   }
   const job = await createToolJob(auth.wallet, "video", body.prompt.trim(), VIDEO_PRICE);
-  if (!(await debitCredits(auth.wallet, VIDEO_PRICE, `creator-video:${job.id}`))) {
-    await deleteToolJob(job.id);
+  if (!job) {
     return NextResponse.json({ error: "insufficient_credits", required: VIDEO_PRICE, available: await creditBalance(auth.wallet) }, { status: 402 });
   }
   try {

@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { isGuestWallet } from "@/lib/address";
-import { activateVip } from "@/lib/credits";
 import { PRICING } from "@/lib/pricing";
-import { chargeHouseSale, creditRef } from "@/lib/earnings";
+import { purchaseVipCredit } from "@/lib/creditPurchases";
 
 export const runtime = "nodejs";
 
@@ -17,22 +16,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Owner account already has full access" }, { status: 400 });
   }
 
-  let body: { method?: string };
+  let body: { method?: string; requestId?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
   if (body.method !== "credits") return NextResponse.json({ error: "method must be credits" }, { status: 400 });
-
-  let until: Date | null = null;
-  const result = await chargeHouseSale(session.wallet, PRICING.vipPriceCredits, "vip:credits", async () => {
-    until = await activateVip(session.wallet, "vip:credits", creditRef());
-    return until !== null;
-  });
-  if (result === "insufficient") {
+  if (!body.requestId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)) {
+    return NextResponse.json({ error: "Missing purchase request ID" }, { status: 400 });
+  }
+  const until = await purchaseVipCredit(session.wallet, body.requestId, PRICING.vipPriceCredits, PRICING.vipDays);
+  if (!until) {
     return NextResponse.json({ error: "insufficient_credits", required: PRICING.vipPriceCredits }, { status: 402 });
   }
-  if (!until) return NextResponse.json({ error: "Couldn't activate VIP" }, { status: 500 });
-  return NextResponse.json({ success: true, vipUntil: (until as Date).toISOString() });
+  return NextResponse.json({ success: true, vipUntil: until.toISOString() });
 }
