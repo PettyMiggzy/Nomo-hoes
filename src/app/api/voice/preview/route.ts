@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if (!girl) return NextResponse.json({ error: "Unknown character" }, { status: 404 });
 
   const text = girl.voicePreview;
-  const signature = signVoiceReply(girl.id, `preview:${text}`);
+  const signature = signVoiceReply(girl.id, `preview-v2:${text}`);
   const cached = await claimVoiceCache(signature, girl.id);
   if (cached.kind === "ready") return new Response(new Uint8Array(cached.audio), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800, immutable", "X-Content-Type-Options": "nosniff" } });
   if (cached.kind === "pending") return NextResponse.json({ error: "Preview is preparing. Try again shortly." }, { status: 409 });
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const response = await fetch("https://api.venice.ai/api/v1/audio/speech", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "tts-kokoro", response_format: "mp3", input: voiceText(text), voice: girl.voiceId, speed: girl.voiceSpeed }),
+      body: JSON.stringify({ model: "tts-qwen3-0-6b", response_format: "mp3", input: voiceText(text), voice: girl.voiceId, speed: girl.voiceSpeed, prompt: girl.voiceProfile }),
       signal: AbortSignal.timeout(45_000),
       cache: "no-store",
     });

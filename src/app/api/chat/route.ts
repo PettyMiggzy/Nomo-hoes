@@ -94,7 +94,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "guest_limit" }, { status: 403 });
     }
     try {
-      const { reply: generatedReply, costUsd } = await veniceChat(persona, trimmed);
+      const { reply: generatedReply, costUsd } = await veniceChat(
+        `${persona} The guest has five free chat messages per rolling 24 hours; don't imply that chatting is free after those are used. They need an account with credits to continue or request a private image.`,
+        trimmed,
+      );
       let reply = generatedReply;
       await logUsage(null, "chat", false, costUsd);
       const image = null;
@@ -132,7 +135,12 @@ export async function POST(request: Request) {
 
   let reply: string, costUsd: number;
   try {
-    ({ reply, costUsd } = await veniceChat(persona, trimmed));
+    const billingGuidance = session.owner
+      ? "The current user is the site owner and is not charged."
+      : wasFree
+        ? `This is one of the account's first five free messages in the rolling 24-hour window. Once those are used, each new chat message costs ${fmt(PRICING.creditsPerBatch)} credits. A private image costs ${fmt(PRICING.creditsPerImage)} credits. Mention an offer only when it fits naturally; never pressure the guest or obscure the price.`
+        : `This chat message is charged at ${fmt(PRICING.creditsPerBatch)} credits. A private image costs ${fmt(PRICING.creditsPerImage)} credits. Keep any invitation to continue chatting or request an image playful and occasional; never pressure the guest or obscure the price.`;
+    ({ reply, costUsd } = await veniceChat(`${persona} ${billingGuidance}`, trimmed));
   } catch (e) {
     console.error("Venice chat error", e);
     if (!session.owner) await refundChatMessage(reservationId);
