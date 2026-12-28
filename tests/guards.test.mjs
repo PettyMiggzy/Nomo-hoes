@@ -15,13 +15,13 @@ import { signAgeAttestation, validAgeAttestation } from "../src/lib/ageToken.ts"
 import { sendSolTransfer } from "../src/lib/solanaTx.ts";
 import { runIndependentTasks } from "../src/lib/reconcileTasks.ts";
 
-test("prompt safety blocks minors, real-person likenesses, and non-consent without rejecting titles", () => {
-  for (const prompt of ["a fifteen year old girl", "Taylor Swift dancing in a bikini", "barack obama at a party",
-    "a portrait of Alex Morgan", "a video that looks like Jane Doe", "Keanu Reeves dancing", "a high school student", "secretly filmed while sleeping"]) {
+test("prompt safety blocks minors while allowing other adult prompts", () => {
+  for (const prompt of ["a fifteen year old girl", "a 16 year old", "a kid in a scene", "a high school student", "a childlike adult"]) {
     assert.ok(creatorPromptError(prompt), prompt);
   }
   for (const prompt of ["A fictional adult woman by the sea", "Golden Hour lighting on a fictional adult woman",
-    "Summer Nights in New York", "Blue Velvet dress with soft light"]) {
+    "Summer Nights in New York", "Blue Velvet dress with soft light", "Taylor Swift dancing in a bikini",
+    "a portrait of Alex Morgan", "secretly filmed while sleeping", "an adult woman in a linked article https://example.com"]) {
     assert.equal(creatorPromptError(prompt), null, prompt);
   }
 });

@@ -8,7 +8,8 @@ import { objectStorageReady } from "@/lib/objectStorage";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 const VIDEO_PRICE = 5;
-const VIDEO_MODEL = "minimax-h3-max-text-to-video";
+// Venice documents H3 Chili as an adult-content-capable video model.
+const VIDEO_MODEL = "minimax-h3-chili-text-to-video";
 const OPTIONS = { model: VIDEO_MODEL, duration: "5s", resolution: "768P", aspect_ratio: "16:9" };
 
 export async function POST(request: Request) {
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
   }
   try {
     const response = await fetch("https://api.venice.ai/api/v1/video/queue", {
-      method: "POST", headers, body: JSON.stringify({ ...OPTIONS, prompt: `A scene involving fictional consenting adults only: ${body.prompt.trim()}` }),
+      method: "POST", headers, body: JSON.stringify({ ...OPTIONS, prompt: body.prompt.trim() }),
       signal: AbortSignal.timeout(45_000), cache: "no-store",
     });
     if (!response.ok) throw new Error(`Venice queue ${response.status}`);

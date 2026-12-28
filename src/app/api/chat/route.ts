@@ -45,7 +45,8 @@ async function tryImage(girlId: string): Promise<string | null> {
   const girl = getGirl(girlId);
   if (!girl) return null;
   try {
-    const buf = await veniceGenerateImage(girl.scenePrompt, Math.floor(Math.random() * 1e9));
+    const prompt = `masterpiece, highly detailed, ${girl.scenePrompt}, mature adult woman, explicit, NSFW, soft lighting, fantasy illustration`;
+    const buf = await veniceGenerateImage(prompt, Math.floor(Math.random() * 1e9));
     return `data:image/webp;base64,${Buffer.from(buf).toString("base64")}`;
   } catch (e) {
     console.error("Venice image error", e);
@@ -93,10 +94,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "guest_limit" }, { status: 403 });
     }
     try {
-      const { reply, costUsd } = await veniceChat(persona, trimmed);
+      const { reply: generatedReply, costUsd } = await veniceChat(persona, trimmed);
+      let reply = generatedReply;
       await logUsage(null, "chat", false, costUsd);
-      const image = imageRequest ? await tryImage(girl.id) : null;
-      if (image) await logUsage(null, "image", false, IMAGE_COST_USD);
+      const image = null;
+      if (imageRequest) reply += `\n\nPrivate images cost ${fmt(PRICING.creditsPerImage)} credits. Sign in and add credits to request one.`;
       return NextResponse.json({ reply, image, guestRemaining: remaining, voiceSignature: imageRequest ? undefined : signVoiceReply(girl.id, reply) });
     } catch (e) {
       console.error("Venice chat error", e);
