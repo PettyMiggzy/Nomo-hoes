@@ -4,7 +4,7 @@ import { getSession, publicClient } from "@/lib/auth";
 import { creatorLiabilities, getPayout, markPayoutPaid, pendingPayouts, recentPayouts, rejectPayout } from "@/lib/earnings";
 import { paymentConfig, verifyPayment, PaymentError } from "@/lib/payments";
 import { solTokenBalance } from "@/lib/solana";
-import { claimTxs, releaseTxs } from "@/lib/txGuard";
+import { txAlreadyRedeemed } from "@/lib/txGuard";
 import { getCreator } from "@/lib/creatorProfile";
 
 export const runtime = "nodejs";
@@ -89,17 +89,11 @@ export async function POST(request: Request) {
   if (sent < payout.amount - 1e-6) {
     return NextResponse.json({ error: `That transfer sent ${sent} USDG; this payout is ${payout.amount}` }, { status: 400 });
   }
-  if (!(await claimTxs(`payout:${id}`, b.txHash))) {
+  if (await txAlreadyRedeemed(b.txHash)) {
     return NextResponse.json({ error: "That transaction was already used" }, { status: 400 });
   }
-  try {
-    if (!(await markPayoutPaid(id, b.txHash))) {
-      await releaseTxs(b.txHash);
-      return NextResponse.json({ error: "Payout was already resolved" }, { status: 409 });
-    }
-  } catch (e) {
-    await releaseTxs(b.txHash);
-    throw e;
+  if (!(await markPayoutPaid(id, b.txHash))) {
+    return NextResponse.json({ error: "Payout was already resolved or the transaction was used" }, { status: 409 });
   }
   return NextResponse.json({ success: true });
 }

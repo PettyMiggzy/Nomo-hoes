@@ -41,6 +41,8 @@ async function database() {
       status TEXT DEFAULT 'processing',created_at TIMESTAMPTZ DEFAULT now(),finished_at TIMESTAMPTZ);
     CREATE TABLE chat_message_reservations(id TEXT PRIMARY KEY,wallet TEXT,charged BOOLEAN,refunded BOOLEAN DEFAULT false,
       completed BOOLEAN DEFAULT false,created_at TIMESTAMPTZ DEFAULT now());
+    CREATE TABLE payouts(id BIGINT PRIMARY KEY,wallet TEXT,amount NUMERIC,payout_wallet TEXT,status TEXT,
+      tx_hash TEXT UNIQUE,resolved_at TIMESTAMPTZ);
   `);
   for (const [file, names] of [
     ["creditPurchases.ts", ["purchase_premium_credit", "purchase_vip_credit", "submit_ad_credit"]],
@@ -49,6 +51,7 @@ async function database() {
     ["creatorTools.ts", ["create_charged_tool_job", "refund_tool_job"]],
     ["imageJobs.ts", ["charge_image_job", "refund_image_job"]],
     ["credits.ts", ["reserve_chat_message", "refund_chat_message"]],
+    ["earnings.ts", ["mark_verified_payout_paid"]],
     ["guestConversion.ts", ["convert_guest_wallet"]],
   ]) for (const name of names) await db.exec(functionSql(file, name));
   return db;
@@ -173,6 +176,22 @@ test("payment, refund, and conversion transactions", async (t) => {
       await db.exec("UPDATE chat_message_reservations SET completed=true WHERE id='chat-done'; SELECT refund_chat_message('chat-done',2)");
       assert.equal(await scalar(db, "SELECT refunded FROM chat_message_reservations WHERE id='chat-done'"), false);
       assert.equal(Number(await scalar(db, "SELECT balance FROM credit_balances WHERE wallet='buyer'")), before - 2.5);
+    });
+    await t.test("payout transaction claim and paid state commit together", async () => {
+      await db.exec("INSERT INTO payouts(id,wallet,amount,payout_wallet,status) VALUES(1,'creator',10,'creator','pending'),(2,'creator',10,'creator','pending')");
+      const results = await Promise.all([
+        scalar(db, "SELECT mark_verified_payout_paid(1,'0xpayout')"),
+        scalar(db, "SELECT mark_verified_payout_paid(1,'0xpayout')"),
+      ]);
+      assert.deepEqual(results.sort(), [false, true]);
+      assert.equal(await scalar(db, "SELECT status FROM payouts WHERE id=1"), "paid");
+      assert.equal(await scalar(db, "SELECT count(*) FROM redeemed_txs WHERE tx_hash='0xpayout'"), 1);
+      await db.exec(`CREATE FUNCTION reject_payout_update() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'injected failure'; END $$;
+        CREATE TRIGGER reject_payout_update BEFORE UPDATE ON payouts FOR EACH ROW EXECUTE FUNCTION reject_payout_update()`);
+      await assert.rejects(scalar(db, "SELECT mark_verified_payout_paid(2,'0xfailed-payout')"));
+      assert.equal(await scalar(db, "SELECT count(*) FROM redeemed_txs WHERE tx_hash='0xfailed-payout'"), 0);
+      assert.equal(await scalar(db, "SELECT status FROM payouts WHERE id=2"), "pending");
     });
   } finally { await db.close(); }
 });

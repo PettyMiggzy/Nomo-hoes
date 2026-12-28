@@ -55,6 +55,20 @@ function ensureSchema(): Promise<void> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`;
       await sql`ALTER TABLE creators ADD COLUMN IF NOT EXISTS payout_wallet TEXT`;
+      await sql`CREATE TABLE IF NOT EXISTS redeemed_txs (
+        tx_hash TEXT PRIMARY KEY, purpose TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())`;
+      await sql`CREATE OR REPLACE FUNCTION mark_verified_payout_paid(p_id BIGINT,p_tx TEXT)
+        RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+        DECLARE current_status TEXT;
+        BEGIN
+          SELECT status INTO current_status FROM payouts WHERE id=p_id FOR UPDATE;
+          IF NOT FOUND OR current_status<>'pending' THEN RETURN false; END IF;
+          PERFORM pg_advisory_xact_lock(hashtext(p_tx));
+          INSERT INTO redeemed_txs(tx_hash,purpose) VALUES(p_tx,'payout:'||p_id) ON CONFLICT DO NOTHING;
+          IF NOT FOUND THEN RETURN false; END IF;
+          UPDATE payouts SET status='paid',tx_hash=p_tx,resolved_at=now() WHERE id=p_id;
+          RETURN true;
+        END $$`;
     })();
   }
   return schemaReady;
@@ -224,10 +238,8 @@ export async function recentPayouts(limit = 30): Promise<Payout[]> {
 
 export async function markPayoutPaid(id: number, txHash: string): Promise<boolean> {
   await ensureSchema();
-  const rows = await db()`
-    UPDATE payouts SET status = 'paid', tx_hash = ${normalizeTx(txHash)}, resolved_at = now()
-    WHERE id = ${id} AND status = 'pending' RETURNING id`;
-  return rows.length > 0;
+  const rows = await db()`SELECT mark_verified_payout_paid(${id},${normalizeTx(txHash)}) AS ok`;
+  return rows[0]?.ok === true;
 }
 
 // Rejecting gives the held credits back to the creator's earnings.
