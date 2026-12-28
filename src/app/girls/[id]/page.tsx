@@ -40,9 +40,10 @@ export default async function GirlPage({
   const { id } = await params;
   const girl = getGirl(id);
   if (!girl) notFound();
+  const teaserIds = girl.teaserIds ?? [1, 2];
 
   const teaser = (n: number) => (
-    <NsfwTeaser src={`/girls/teasers/${girl.id}-${n}.webp`} alt={`${girl.name}, 18+ photo ${n}`} />
+    <NsfwTeaser key={n} src={`/girls/teasers/${girl.id}-${n}.webp`} alt={`${girl.name}, 18+ photo ${n}`} />
   );
 
   const start = GIRLS.findIndex((g) => g.id === girl.id);
@@ -162,18 +163,18 @@ export default async function GirlPage({
 
         {/* Right rail */}
         <aside className="hidden w-64 shrink-0 flex-col gap-4 xl:flex">
-          {teaser(1)}
-          {teaser(2)}
+          {teaserIds.map(teaser)}
           <GirlAd girls={ads} />
           <AdSlot />
         </aside>
       </div>
 
       {/* Mobile bits */}
-      <div className="grid grid-cols-2 gap-4 px-4 pb-10 xl:hidden">
-        {teaser(1)}
-        {teaser(2)}
-      </div>
+      {teaserIds.length > 0 && (
+        <div className="grid grid-cols-2 gap-4 px-4 pb-10 xl:hidden">
+          {teaserIds.map(teaser)}
+        </div>
+      )}
     </div>
   );
 }

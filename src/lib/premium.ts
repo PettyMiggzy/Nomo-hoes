@@ -95,8 +95,8 @@ export async function createItem(
 ): Promise<PremiumItem> {
   await ensureSchema();
   const rows = await db()`
-    INSERT INTO premium_items (gnome_id, kind, title, category, media_url, teaser_url, price_nomo)
-    VALUES (${girlId}, ${kind}, ${title}, ${category}, ${mediaUrl}, ${teaserUrl}, ${priceNomo})
+    INSERT INTO premium_items (gnome_id, kind, title, category, media_url, teaser_url, price_nomo, active)
+    VALUES (${girlId}, ${kind}, ${title}, ${category}, ${mediaUrl}, ${teaserUrl}, ${priceNomo}, false)
     RETURNING *`;
   return mapItem(rows[0] as unknown as ItemRow);
 }
@@ -124,6 +124,12 @@ export async function getItem(id: number): Promise<PremiumItem | null> {
   await ensureSchema();
   const rows = await db()`SELECT * FROM premium_items WHERE id = ${id}`;
   return rows.length ? mapItem(rows[0] as unknown as ItemRow) : null;
+}
+
+export async function premiumTeaserStatus(teaserUrl: string): Promise<boolean | null> {
+  await ensureSchema();
+  const rows = await db()`SELECT active FROM premium_items WHERE teaser_url = ${teaserUrl} LIMIT 1`;
+  return rows.length ? Boolean(rows[0].active) : null;
 }
 
 export async function updateItem(

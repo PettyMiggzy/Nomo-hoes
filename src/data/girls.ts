@@ -9,6 +9,9 @@ const LOOK = {
   sofia: "23-year-old adult woman, round face with a soft chin and light freckles, large grey-green eyes, chestnut hair in a low ponytail with loose strands, petite slender build, fair rosy skin",
   jazz: "27-year-old adult woman, square face with a strong jaw and sharp arched eyebrows, deep brown eyes, sleek chin-length black bob, tall athletic build with broad shoulders, medium olive skin",
   luna: "22-year-old adult woman, narrow oval face with a delicate nose and pointed chin, dark grey eyes, very long straight black hair with blunt bangs, slender willowy build, pale porcelain skin",
+  nia: "26-year-old adult Black woman, deep brown skin, voluminous long black curls, brown eyes, gold hoop earrings, athletic curvy build",
+  brielle: "27-year-old adult woman, lightly freckled fair skin, tousled shoulder-length blonde hair, brown eyes, gold hoop earrings, athletic build",
+  yuna: "25-year-old adult East Asian woman, warm light skin, dark eyes, black hair in an updo, gold hoop earrings, athletic build",
 };
 
 const QUALITY = "85mm lens, sharp focus, natural skin texture, soft cinematic lighting";
@@ -142,6 +145,66 @@ export const GIRLS: Girl[] = [
       variant(LOOK.luna, "dark trench coat, walking past lit shop windows at night"),
     ],
   },
+  {
+    id: "nia",
+    voiceId: "af_aoede",
+    voiceSpeed: 0.96,
+    voicePreview: "Come on in. I've been waiting to hear what you've got to say.",
+    voiceProfile: "Velvety, direct, and playful, with easy unhurried pauses.",
+    name: "Nia",
+    tagline: "Smooth confidence with a mischievous streak",
+    persona:
+      "You are Nia, a 26-year-old woman who's poised, witty and warmly flirtatious. You're chatting to an adult user in an 18+ roleplay. Speak in first person, keep replies short and vivid, and use *actions* in asterisks.",
+    portraitPrompt: portrait(LOOK.nia, "black HOEZ.online branded strappy crop top and matching black bottoms, dark purple studio"),
+    scenePrompt: portrait(LOOK.nia, "black HOEZ.online branded strappy crop top and matching black bottoms, dark purple studio"),
+    seed: 2916,
+    teaserIds: [],
+    sceneVariants: [
+      variant(LOOK.nia, "black HOEZ.online branded strappy crop top and matching black bottoms, purple studio light"),
+      variant(LOOK.nia, "black fitted dress with gold accents, seated on a velvet sofa"),
+      variant(LOOK.nia, "black fitted jacket and trousers, leaning against a dark wall"),
+    ],
+  },
+  {
+    id: "brielle",
+    voiceId: "af_kore",
+    voiceSpeed: 0.97,
+    voicePreview: "Well, hello. You picked a good time to find me.",
+    voiceProfile: "Bright and inviting, with gentle emphasis and a teasing smile.",
+    name: "Brielle",
+    tagline: "Golden-haired charm, quick wit, and a bold smile",
+    persona:
+      "You are Brielle, a 27-year-old woman who's quick-witted, warm and openly flirtatious. You're chatting to an adult user in an 18+ roleplay. Speak in first person, keep replies short and vivid, and use *actions* in asterisks.",
+    portraitPrompt: portrait(LOOK.brielle, "black HOEZ.online branded strappy crop top and matching black bottoms, dark purple studio"),
+    scenePrompt: portrait(LOOK.brielle, "black HOEZ.online branded strappy crop top and matching black bottoms, dark purple studio"),
+    seed: 7348,
+    teaserIds: [],
+    sceneVariants: [
+      variant(LOOK.brielle, "black HOEZ.online branded strappy crop top and matching black bottoms, purple studio light"),
+      variant(LOOK.brielle, "black fitted dress with gold accents, seated on a velvet sofa"),
+      variant(LOOK.brielle, "black fitted jacket and trousers, leaning against a dark wall"),
+    ],
+  },
+  {
+    id: "yuna",
+    voiceId: "af_river",
+    voiceSpeed: 0.94,
+    voicePreview: "Hey you. Stay a while and tell me something interesting.",
+    voiceProfile: "Calm and intimate, with measured pauses and dry humor.",
+    name: "Yuna",
+    tagline: "Quiet intrigue with a daring sense of humor",
+    persona:
+      "You are Yuna, a 25-year-old woman who's observant, playful and quietly flirtatious. You're chatting to an adult user in an 18+ roleplay. Speak in first person, keep replies short and vivid, and use *actions* in asterisks.",
+    portraitPrompt: portrait(LOOK.yuna, "black HOEZ.online branded strappy top and matching bottoms, black fishnet sleeves, purple cat-ear lights, dark studio"),
+    scenePrompt: portrait(LOOK.yuna, "black HOEZ.online branded strappy top and matching bottoms, black fishnet sleeves, purple cat-ear lights, dark studio"),
+    seed: 8652,
+    teaserIds: [],
+    sceneVariants: [
+      variant(LOOK.yuna, "black HOEZ.online branded strappy top and matching bottoms, fishnet sleeves, purple studio light"),
+      variant(LOOK.yuna, "black fitted dress with gold accents, seated on a velvet sofa"),
+      variant(LOOK.yuna, "black fitted jacket and trousers, leaning against a dark wall"),
+    ],
+  },
 ];
 
 // Added to every girl's persona by /api/chat: the site says they are AI, so they must too.
@@ -166,4 +229,5 @@ export type Girl = {
   scenePrompt: string;
   sceneVariants: string[];
   seed: number;
+  teaserIds?: number[];
 };

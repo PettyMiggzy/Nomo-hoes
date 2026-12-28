@@ -24,6 +24,9 @@ const HAIR: Record<string, string> = {
   sofia: "Black",
   jazz: "Black",
   luna: "Silver",
+  nia: "Black",
+  brielle: "Blonde",
+  yuna: "Black",
 };
 
 const ICONS = {
