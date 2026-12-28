@@ -171,7 +171,7 @@ export default function CreatorPage() {
           <section id="video-generator" className={panelClass}>
             <h2 className="text-xl font-black text-[#f7dfa6]">Video Generator</h2>
             <p className="my-3 text-sm text-neutral-300">$5 · 5 seconds · 768p · Text prompts only</p>
-            <textarea className={inputClass} rows={5} maxLength={1000} placeholder="Describe a scene with consenting fictional adults..." value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} disabled={!available} />
+            <textarea className={inputClass} rows={5} maxLength={1000} placeholder="Describe the video you want to generate..." value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} disabled={!available} />
             <button className={`${buttonClass} mt-3`} disabled={!available || busy !== null || !videoPrompt.trim()} onClick={() => generateTool("video")}>{busy === "video" ? "Queuing..." : "Generate video"}</button>
           </section>
           <section id="voice-generator" className={panelClass}>

@@ -5,6 +5,7 @@ import { vipUntil } from "@/lib/credits";
 import { getGirl } from "@/data/girls";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 // Public list of premium items -- one girl's (?girl=id) or the whole
 // catalog. Only ever exposes the blurred teaser -- the

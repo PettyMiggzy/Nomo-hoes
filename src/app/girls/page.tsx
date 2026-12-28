@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { GIRLS } from "@/data/girls";
 import BrandWordmark from "@/components/BrandWordmark";
+import GirlCardPreview from "@/components/GirlCardPreview";
 
 export const metadata: Metadata = {
   title: "Meet the Girls — HOEZ.online",
@@ -42,13 +42,7 @@ export default function GirlsPage() {
               href={`/girls/${g.id}`}
               className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10"
             >
-              <Image
-                src={`/girls/${g.id}.webp`}
-                alt={g.name}
-                fill
-                sizes="(min-width: 768px) 25vw, 50vw"
-                className="object-cover transition duration-300 group-hover:scale-105"
-              />
+              <GirlCardPreview girlId={g.id} girlName={g.name} sizes="(min-width: 768px) 25vw, 50vw" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-8 text-left">
                 <p className="text-sm font-bold text-white">{g.name}</p>
                 <p className="text-[11px] leading-tight text-neutral-300">{g.tagline}</p>

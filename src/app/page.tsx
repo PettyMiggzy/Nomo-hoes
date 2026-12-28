@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import WalletConnect from "@/components/WalletConnect";
 import AdSlot from "@/components/AdSlot";
 import BrandWordmark from "@/components/BrandWordmark";
+import GirlCardPreview from "@/components/GirlCardPreview";
 import { GIRLS } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance, vipUntil } from "@/lib/credits";
@@ -19,11 +20,11 @@ const PANEL = "rounded-2xl border border-white/10 bg-[#111113] shadow-[0_18px_60
 
 const HAIR: Record<string, string> = {
   emily: "Blonde",
-  aliyah: "Red",
-  mia: "Red",
-  sofia: "Black",
+  aliyah: "Black",
+  mia: "Dark brown",
+  sofia: "Chestnut",
   jazz: "Black",
-  luna: "Silver",
+  luna: "Black",
   nia: "Black",
   brielle: "Blonde",
   yuna: "Black",
@@ -57,29 +58,6 @@ function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; class
     >
       <path d={ICONS[name]} />
     </svg>
-  );
-}
-
-function Trio({ ids, sizes }: { ids: { id: string; position: string }[]; sizes: string }) {
-  return (
-    <div className="absolute inset-0 flex">
-      {ids.map(({ id, position }) => {
-        const creator = GIRLS.find((girl) => girl.id === id);
-        return (
-          <Link key={id} href={"/girls/" + id} className="relative min-w-0 flex-1">
-            <Image
-              src={"/girls/gallery/" + id + "-3.webp"}
-              alt={creator?.name ?? id}
-              fill
-              sizes={sizes}
-              priority
-              className="object-cover"
-              style={{ objectPosition: position }}
-            />
-          </Link>
-        );
-      })}
-    </div>
   );
 }
 
@@ -151,7 +129,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       unit: "/ day",
       perks: [
         PRICING.guestFreeMessages + " free messages, no wallet",
-        PRICING.walletFreeMessages + " a day with a wallet",
+        PRICING.walletFreeMessages + " per 24 hours with a wallet",
         "18+ teasers",
       ],
       cta: "Chat Free",
@@ -163,8 +141,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       price: fmt(PRICING.vipPriceCredits),
       unit: "/ " + PRICING.vipDays + " days",
       perks: [
-        PRICING.vipFreeMessages + " free messages a day",
-        "Every premium photo & clip",
+        "Every premium photo and clip across the roster",
         "VIP badge",
         "Or " + PRICING.vipPriceNohoes + " $HO (manual)",
       ],
@@ -270,50 +247,44 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       </header>
 
       <main className="flex flex-1 flex-col">
-        <section aria-labelledby="hero-heading" className="relative isolate overflow-hidden border-b border-white/10">
-          <Trio
-            sizes="(min-width: 1024px) 33vw, 50vw"
-            ids={[
-              { id: "aliyah", position: "45% 50%" },
-              { id: "emily", position: "50% 50%" },
-              { id: "mia", position: "62% 50%" },
-            ]}
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black via-black/65 to-black/25" />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/20" />
-          <div className="relative mx-auto flex min-h-[22rem] w-full max-w-[1600px] items-center px-5 py-12 sm:min-h-[26rem] sm:px-8 lg:min-h-[29rem] lg:px-14">
-            <div className="max-w-2xl">
-              <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-[#f7dfa6] sm:text-sm">
-                <span className="h-px w-8 bg-[#d8ab5f]" />
-                Meet your next favorite conversation
-              </p>
-              <h1 id="hero-heading">
-                <BrandWordmark className="text-5xl sm:text-7xl lg:text-8xl" />
-              </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-neutral-200 sm:text-xl">
-                Chat, connect, and discover exclusive content with fictional AI companions.
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+        <section aria-labelledby="hero-heading" className="overflow-hidden border-b border-white/10 bg-[#080808]">
+          <div className="relative mx-auto h-[220px] w-full max-w-[1600px] bg-black sm:h-[320px] lg:h-[480px]">
+            <Image
+              src="/headerref.jpg"
+              alt="HOEZ.online adult AI companion campaign"
+              fill
+              sizes="100vw"
+              priority
+              className="object-contain"
+            />
+          </div>
+          <div className="mx-auto w-full max-w-[1600px] bg-gradient-to-b from-[#100b12] to-[#080808] px-5 py-7 sm:px-8 sm:py-9 lg:px-14">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-3xl">
+                <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#d8ab5f]">18+ fictional AI companions</p>
+                <h1 id="hero-heading" className="mt-2 text-3xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+                  Your next conversation could get interesting.
+                </h1>
+                <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-300 sm:text-base">
+                  Meet them in chat, then unlock private photos and clips.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
                 <Link
                   href="#creators"
-                  className={"inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm sm:px-6 sm:text-base " + GOLD_BUTTON}
+                  className={"inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm " + GOLD_BUTTON}
                 >
                   <Icon name="search" className="h-5 w-5" />
                   Meet the Girls
                 </Link>
-                <Link
-                  href="/girls"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#f7dfa6]/60 bg-black/45 px-5 py-3 text-sm font-semibold transition hover:bg-black/70 sm:px-6 sm:text-base"
-                >
-                  Meet the Girls <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </div>
-              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-neutral-300 sm:text-sm">
-                <span>{PRICING.guestFreeMessages} free messages to start</span>
-                <span>Private conversations</span>
-                <span>18+ content</span>
+                <span className="inline-flex items-center rounded-xl border border-[#d8ab5f]/60 bg-[#151117] px-5 py-3 text-sm font-bold text-[#f5e3bd]">
+                  {PRICING.guestFreeMessages} free messages
+                </span>
               </div>
             </div>
+            <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.13em] text-[#f7dfa6] sm:text-xs">
+              Then {PRICING.creditsPerBatch} credits per message · Private content available
+            </p>
           </div>
         </section>
 
@@ -412,12 +383,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           aria-label={"View " + creator.name}
                           className="relative block aspect-[4/5] overflow-hidden bg-neutral-900"
                         >
-                          <Image
-                            src={"/girls/" + creator.id + ".webp"}
-                            alt={creator.name}
-                            fill
+                          <GirlCardPreview
+                            girlId={creator.id}
+                            girlName={creator.name}
                             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 28vw, (min-width: 640px) 42vw, 48vw"
-                            className="object-cover transition duration-500 group-hover:scale-[1.035]"
                           />
                           <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-100 backdrop-blur-sm">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#e7c681]" />

@@ -10,9 +10,11 @@ const num = (v: string | undefined, fallback: number) => {
 };
 
 export const PRICING = {
-  guestFreeMessages: num(process.env.GUEST_FREE_MESSAGES, 5),
-  walletFreeMessages: num(process.env.WALLET_FREE_MESSAGES, 10),
-  vipFreeMessages: num(process.env.VIP_FREE_MESSAGES, 50),
+  // Five chat messages per rolling 24 hours for all non-owner accounts.
+  // Every following message costs one 0.5-credit batch, VIP included.
+  guestFreeMessages: 5,
+  walletFreeMessages: 5,
+  vipFreeMessages: 5,
   // Paid chat is priced at $0.50 per message (1 message per 0.5 credits).
   // Keep this in code so stale local/server env values cannot change the rate.
   messagesPerBatch: 1,

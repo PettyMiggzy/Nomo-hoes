@@ -26,14 +26,15 @@ npm run dev
 
 The `Dockerfile` builds and starts the site on port 3000. Put it behind an HTTPS proxy (sign-in cookies need HTTPS)
 that sets `X-Forwarded-For`, which the guest message limit counts by. Settings from `.env.example` are read when the
-container starts. Uploads (ads, premium media, creator posts and avatars) still go to Vercel Blob and need
-`BLOB_READ_WRITE_TOKEN`; everything else has no tie to Vercel.
+container starts. Uploads (ads, premium media, creator posts and avatars) use Neon S3-compatible object storage
+and need the `NEON_S3_*` settings from `.env.example`; the app has no Vercel-specific storage dependency.
 
 ## Key routes
 
 - `/girls` — the roster; `/girls/[id]` — chat with a girl (free messages, then credits or VIP)
 - `/credits` — top up credits with USDG (sent to the treasury pool), buy VIP with credits ($HO payment is arranged by hand)
 - `/marketplace` — premium girl photos/clips and creators' posts, filterable by category; unlocked with credits
+- The Nia, Brielle and Yuna nude photo listings seed into Neon storage and the paid gallery on first catalog access.
 - `/advertise` — spend credits on your own image/video ad in the girl-chat sidebar; `/owner/ads` reviews submissions
 - `/creator` — sign up (18+, AI content only) to sell AI girl scenes and paid DMs (`/messages`). Creator sales
   split 80% to the creator's earnings / 20% platform; creators cash out earnings 1:1 in USDG

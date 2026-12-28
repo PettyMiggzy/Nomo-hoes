@@ -558,7 +558,7 @@ export default function CreditsPage() {
                 )}
               </div>
               <p className="text-sm text-neutral-300">
-                {p.vipFreeMessages} free messages a day across every girl, plus access to premium photos and clips and a VIP badge, for {p.vipDays} days.
+                Premium photo and clip access across every girl, plus a VIP badge, for {p.vipDays} days. Chat is 5 free messages per 24 hours; each message after that costs 0.5 credits.
                 Buying again adds {p.vipDays} more days.
               </p>
               <button
