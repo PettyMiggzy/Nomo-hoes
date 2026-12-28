@@ -1,5 +1,5 @@
 import { Buffer } from "buffer";
-import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { getPhantom } from "@/lib/phantom";
 
 const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
@@ -38,7 +38,7 @@ export async function sendSolTransfer(
   new DataView(data.buffer, data.byteOffset).setBigUint64(1, BigInt(Math.round(amount * 10 ** info.decimals)), true);
   data[9] = info.decimals;
 
-  const tx = new Transaction({ feePayer: owner, recentBlockhash: info.blockhash }).add(
+  const instructions = [
     // Creates the treasury's token account if it doesn't exist yet; no-op otherwise.
     new TransactionInstruction({
       programId: ATA_PROGRAM,
@@ -57,7 +57,13 @@ export async function sendSolTransfer(
       keys: [key(source, false, true), key(mintKey), key(destination, false, true), key(owner, true)],
       data,
     }),
-  );
+  ];
+  // Phantom's injected provider serializes the supplied transaction
+  // synchronously. web3.js 3.x made legacy Transaction.serialize async, while
+  // VersionedTransaction.serialize still returns Uint8Array synchronously.
+  const tx = new VersionedTransaction(new TransactionMessage({
+    payerKey: owner, recentBlockhash: info.blockhash, instructions,
+  }).compileToV0Message());
 
   return (await phantom.signAndSendTransaction(tx)).signature;
 }

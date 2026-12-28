@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import jwt from "jsonwebtoken";
 import { privateKeyToAccount } from "viem/accounts";
 import { signSession, verifyWalletMessage, sessionCookieOptions } from "../src/lib/auth.ts";
@@ -10,14 +10,20 @@ import { inspectMp4 } from "../src/lib/mp4Safety.ts";
 import { matchesMediaBytes } from "../src/lib/mediaBytes.ts";
 import { limitedFormData, UploadTooLarge } from "../src/lib/limitedUpload.ts";
 import { parseSingleRange } from "../src/lib/httpRange.ts";
-import { planReconciledEvmScan } from "../src/lib/guestOrders.ts";
+import { classifySolanaSignatures, planReconciledEvmScan } from "../src/lib/guestOrders.ts";
 import { signAgeAttestation, validAgeAttestation } from "../src/lib/ageToken.ts";
+import { sendSolTransfer } from "../src/lib/solanaTx.ts";
+import { runIndependentTasks } from "../src/lib/reconcileTasks.ts";
 
-test("prompt safety blocks minor, named-person, and non-consent examples", () => {
-  for (const prompt of ["a fifteen year old girl", "Taylor Swift dancing in a bikini", "a high school student", "secretly filmed while sleeping"]) {
+test("prompt safety blocks minors, real-person likenesses, and non-consent without rejecting titles", () => {
+  for (const prompt of ["a fifteen year old girl", "Taylor Swift dancing in a bikini", "barack obama at a party",
+    "a portrait of Alex Morgan", "a video that looks like Jane Doe", "Keanu Reeves dancing", "a high school student", "secretly filmed while sleeping"]) {
     assert.ok(creatorPromptError(prompt), prompt);
   }
-  assert.equal(creatorPromptError("A fictional adult woman by the sea"), null);
+  for (const prompt of ["A fictional adult woman by the sea", "Golden Hour lighting on a fictional adult woman",
+    "Summer Nights in New York", "Blue Velvet dress with soft light"]) {
+    assert.equal(creatorPromptError(prompt), null, prompt);
+  }
 });
 
 test("age attestation is signed and expires", () => {
@@ -66,6 +72,42 @@ test("EVM reconciliation always scans head and advances a bounded backfill", () 
   assert.equal(afterPause.nextBlock, 14_000n);
 });
 
+test("failed payment scan cannot skip credit refunds", async () => {
+  const ran = [];
+  const result = await runIndependentTasks([
+    { name: "payments", run: async () => { ran.push("payments"); throw new Error("RPC outage"); } },
+    { name: "toolRefunds", run: async () => { ran.push("toolRefunds"); return 2; } },
+    { name: "imageRefunds", run: async () => { ran.push("imageRefunds"); return 1; } },
+    { name: "chatRefunds", run: async () => { ran.push("chatRefunds"); return 3; } },
+  ]);
+  assert.deepEqual(result.failed, ["payments"]);
+  assert.deepEqual(result.results, { toolRefunds: 2, imageRefunds: 1, chatRefunds: 3 });
+  assert.deepEqual(ran.sort(), ["chatRefunds", "imageRefunds", "payments", "toolRefunds"]);
+});
+
+test("one Solana RPC error preserves the rest of the page and retries later", async () => {
+  const mint = "mint", treasury = "treasury";
+  const entries = ["failed-first", "paid-second"].map((signature, index) =>
+    ({ signature, slot: 100 + index, blockTime: 1_800_000_000, err: null }));
+  const tx = (signature) => ({ meta: { err: null,
+    preTokenBalances: [{ mint, owner: treasury, uiTokenAmount: { amount: "0", decimals: 6 } }],
+    postTokenBalances: [{ mint, owner: treasury, uiTokenAmount: { amount: "1000000", decimals: 6 } }],
+  }, transaction: { signatures: [signature] } });
+  const first = await classifySolanaSignatures(entries, new Set(), "USDC", mint, treasury,
+    async (signature) => {
+      if (signature === "failed-first") throw new Error("temporary RPC error");
+      return tx(signature);
+    });
+  assert.deepEqual(first.completed, ["paid-second"]);
+  assert.deepEqual(first.retry.map((entry) => entry.signature), ["failed-first"]);
+  assert.deepEqual(first.payments.map((payment) => payment.transactionId), ["paid-second"]);
+  const saved = new Set(first.completed);
+  const second = await classifySolanaSignatures(first.retry, saved, "USDC", mint, treasury, async (signature) => tx(signature));
+  assert.deepEqual(second.completed, ["failed-first"]);
+  assert.deepEqual(second.retry, []);
+  assert.deepEqual(second.payments.map((payment) => payment.transactionId), ["failed-first"]);
+});
+
 test("upload stream rejects oversize before multipart parsing", async () => {
   const request = new Request("https://example.test/upload", { method: "POST",
     headers: { "Content-Type": "multipart/form-data; boundary=test" },
@@ -88,12 +130,34 @@ test("owner media bytes must match declared type", async () => {
   assert.equal(await matchesMediaBytes(Buffer.from("spoofed video/mp4"), "video/mp4"), false);
 });
 
-test("Solana v3 still builds the Phantom token transaction primitives", async () => {
-  const program = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
-  const owner = new PublicKey("11111111111111111111111111111111");
-  const [ata] = await PublicKey.findProgramAddress([owner.toBytes(), SystemProgram.programId.toBytes(), owner.toBytes()], program);
-  const transaction = new Transaction({ feePayer: owner, recentBlockhash: owner.toString() }).add(
-    new TransactionInstruction({ programId: program, keys: [{ pubkey: ata, isSigner: false, isWritable: true }], data: new Uint8Array([1]) }),
-  );
-  assert.ok(transaction.serializeMessage().length > 0);
+test("Phantom receives a synchronously serializable v0 token transfer", async () => {
+  const owner = new PublicKey(new Uint8Array(32).fill(1)).toString();
+  const treasury = new PublicKey(new Uint8Array(32).fill(2)).toString();
+  const mint = new PublicKey(new Uint8Array(32).fill(3)).toString();
+  const previousWindow = globalThis.window;
+  const previousFetch = globalThis.fetch;
+  let handedToPhantom = false;
+  try {
+    globalThis.window = { phantom: { solana: {
+      isPhantom: true,
+      connect: async () => ({ publicKey: { toString: () => owner } }),
+      signAndSendTransaction: async (transaction) => {
+        handedToPhantom = true;
+        assert.ok(transaction instanceof VersionedTransaction);
+        const wire = transaction.serialize();
+        assert.ok(wire instanceof Uint8Array, "Phantom must not receive a Promise from serialize()");
+        const parsed = VersionedTransaction.deserialize(wire);
+        assert.equal(parsed.version, 0);
+        assert.equal(parsed.message.compiledInstructions.length, 2);
+        assert.equal(parsed.message.compiledInstructions[1].data[0], 12);
+        return { signature: "mock-signature" };
+      },
+    } } };
+    globalThis.fetch = async () => new Response(JSON.stringify({ mint, tokenProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", blockhash: owner, decimals: 6 }), { status: 200 });
+    assert.equal(await sendSolTransfer(owner, "USDC", treasury, 1.25), "mock-signature");
+    assert.equal(handedToPhantom, true);
+  } finally {
+    globalThis.window = previousWindow;
+    globalThis.fetch = previousFetch;
+  }
 });

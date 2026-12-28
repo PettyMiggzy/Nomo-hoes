@@ -430,6 +430,39 @@ type SolanaParsed = {
   blockTime?: number | null;
 } | null;
 
+// RPC failures are retried per signature, so successful entries on the same
+// page can still be saved and the page cursor can advance safely.
+export async function classifySolanaSignatures(
+  entries: SolanaSignature[], known: Set<string>, asset: PaymentAsset, mint: string, treasury: string,
+  getTransaction: (signature: string) => Promise<SolanaParsed>,
+): Promise<{ completed: string[]; retry: SolanaSignature[]; payments: Incoming[] }> {
+  const completed: string[] = [];
+  const retry: SolanaSignature[] = [];
+  const payments: Incoming[] = [];
+  for (const entry of entries) {
+    if (known.has(entry.signature) || entry.err) { completed.push(entry.signature); continue; }
+    let tx: SolanaParsed;
+    try { tx = await getTransaction(entry.signature); }
+    catch { retry.push(entry); continue; }
+    const blockTime = entry.blockTime ?? tx?.blockTime;
+    if (!tx || blockTime === null || blockTime === undefined) { retry.push(entry); continue; }
+    if (!tx.meta || tx.meta.err || tx.transaction.signatures[0] !== entry.signature) {
+      completed.push(entry.signature);
+      continue;
+    }
+    const total = (items: SolanaTokenBalance[]) => items
+      .filter((item) => item.mint === mint && item.owner === treasury)
+      .reduce((sum, item) => sum + BigInt(item.uiTokenAmount.amount), BigInt(0));
+    const amount = total(tx.meta.postTokenBalances) - total(tx.meta.preTokenBalances);
+    if (amount > BigInt(0)) payments.push({
+      id: randomUUID(), chain: "sol", asset, token: mint, transactionId: entry.signature,
+      eventIndex: 0, amountBase: amount.toString(), receivedAt: new Date(blockTime * 1000), blockNumber: BigInt(entry.slot),
+    });
+    completed.push(entry.signature);
+  }
+  return { completed, retry, payments };
+}
+
 async function scanSolana(asset: PaymentAsset): Promise<Incoming[]> {
   const config = paymentConfig("sol", asset);
   if (!config.token || !config.treasury) return [];
@@ -455,48 +488,20 @@ async function scanSolana(asset: PaymentAsset): Promise<Incoming[]> {
       const knownRows = ids.length ? await db()`SELECT signature FROM guest_scanned_signatures
         WHERE chain='sol' AND asset=${asset} AND signature=ANY(${ids})` : [];
       const known = new Set(knownRows.map((row) => String(row.signature)));
-      const completed: string[] = [];
-      const payments: Incoming[] = [];
-      for (const entry of entries) {
-        if (known.has(entry.signature)) { completed.push(entry.signature); continue; }
-        if (entry.err) {
-          completed.push(entry.signature);
-          continue;
-        }
-        const tx = await solanaRpc<SolanaParsed>("getTransaction", [entry.signature, {
+      const { completed, retry, payments } = await classifySolanaSignatures(entries, known, asset, mint, treasury,
+        (signature) => solanaRpc<SolanaParsed>("getTransaction", [signature, {
           encoding: "jsonParsed", commitment: "finalized", maxSupportedTransactionVersion: 1,
-        }]);
-        const blockTime = entry.blockTime ?? tx?.blockTime;
-        if (!tx || blockTime === null || blockTime === undefined) {
-          await db()`INSERT INTO guest_solana_retry_signatures(asset,token_account,signature,slot)
-            VALUES(${asset},${account},${entry.signature},${entry.slot}) ON CONFLICT DO NOTHING`;
-          continue;
-        }
-        if (!tx.meta || tx.meta.err || tx.transaction.signatures[0] !== entry.signature) {
-          completed.push(entry.signature);
-          continue;
-        }
-        const total = (items: SolanaTokenBalance[]) => items
-          .filter((item) => item.mint === mint && item.owner === treasury)
-          .reduce((sum, item) => sum + BigInt(item.uiTokenAmount.amount), BigInt(0));
-        const amount = total(tx.meta.postTokenBalances) - total(tx.meta.preTokenBalances);
-        if (amount > BigInt(0)) {
-          const payment: Incoming = {
-            id: randomUUID(), chain: "sol", asset, token: mint, transactionId: entry.signature,
-            eventIndex: 0, amountBase: amount.toString(), receivedAt: new Date(blockTime * 1000), blockNumber: BigInt(entry.slot),
-          };
-          payments.push(payment);
-        }
-        completed.push(entry.signature);
-      }
+        }]));
       await storeIncoming(payments);
-      incoming.push(...payments);
+      for (const entry of retry) await db()`INSERT INTO guest_solana_retry_signatures(asset,token_account,signature,slot)
+        VALUES(${asset},${account},${entry.signature},${entry.slot}) ON CONFLICT DO NOTHING`;
       if (completed.length) {
         await db()`INSERT INTO guest_scanned_signatures(chain,asset,signature)
           SELECT 'sol',${asset},t.signature FROM unnest(${completed}::text[]) AS t(signature) ON CONFLICT DO NOTHING`;
         await db()`DELETE FROM guest_solana_retry_signatures WHERE asset=${asset} AND token_account=${account}
           AND signature=ANY(${completed})`;
       }
+      incoming.push(...payments);
     };
     const head = await solanaRpc<SolanaSignature[]>("getSignaturesForAddress", [account, { commitment: "finalized", limit: 1 }]);
     if (head.length) {
@@ -603,7 +608,7 @@ export async function checkGuestOrder(wallet: string, id: string): Promise<Guest
 
 export async function reconcileGuestPayments(): Promise<void> {
   await ensureSchema();
-  await Promise.all(([ ["evm", "USDG"], ["sol", "USDG"], ["sol", "USDC"] ] as const)
+  const scans = await Promise.allSettled(([ ["evm", "USDG"], ["sol", "USDG"], ["sol", "USDC"] ] as const)
     .map(([chain, asset]) => scan(chain, asset)));
   const rows = await db()`SELECT id,wallet,status FROM guest_credit_orders
     WHERE status='processing' OR (status IN ('open','expired') AND transaction_id IS NULL AND reserve_until>now()
@@ -616,6 +621,8 @@ export async function reconcileGuestPayments(): Promise<void> {
     if (row.status === "processing") await recoverInterruptedOrder(String(row.id));
     await autoMatch(String(row.wallet), String(row.id), false);
   }
+  const failures = scans.filter((result) => result.status === "rejected");
+  if (failures.length) throw new AggregateError(failures.map((result) => result.reason), "One or more payment scans failed");
 }
 
 export async function ownerGuestOrderData(): Promise<{

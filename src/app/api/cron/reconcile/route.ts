@@ -5,6 +5,7 @@ import { queuedVideoJobIds, reconcileStaleToolJobs } from "@/lib/creatorTools";
 import { pollVideoJob } from "@/lib/videoJobPoll";
 import { reconcileStaleImageJobs } from "@/lib/imageJobs";
 import { reconcileStaleChatMessages } from "@/lib/credits";
+import { runIndependentTasks } from "@/lib/reconcileTasks";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -16,16 +17,19 @@ export async function POST(request: Request) {
   const a = Buffer.from(supplied);
   const b = Buffer.from(secret);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  try {
-    await reconcileGuestPayments();
-    const refundedJobs = await reconcileStaleToolJobs();
-    const refundedImages = await reconcileStaleImageJobs();
-    const refundedChats = await reconcileStaleChatMessages();
+  const recovery = await runIndependentTasks([
+    { name: "payments", run: reconcileGuestPayments },
+    { name: "toolRefunds", run: reconcileStaleToolJobs },
+    { name: "imageRefunds", run: reconcileStaleImageJobs },
+    { name: "chatRefunds", run: reconcileStaleChatMessages },
+  ]);
+  const videos = await runIndependentTasks([{ name: "videos", run: async () => {
     const queued = await queuedVideoJobIds(2);
     await Promise.all(queued.map((id) => pollVideoJob(id)));
-    return NextResponse.json({ ok: true, refundedJobs, refundedImages, refundedChats, videoJobsChecked: queued.length });
-  } catch (error) {
-    console.error("Scheduled reconciliation failed", error);
-    return NextResponse.json({ error: "Reconciliation failed" }, { status: 503 });
-  }
+    return queued.length;
+  } }]);
+  const failed = [...recovery.failed, ...videos.failed];
+  if (failed.length) console.error("Scheduled reconciliation stages failed", failed);
+  return NextResponse.json({ ok: failed.length === 0, ...recovery.results,
+    videoJobsChecked: videos.results.videos ?? 0, failed }, { status: failed.length ? 503 : 200 });
 }

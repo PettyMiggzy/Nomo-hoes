@@ -77,6 +77,12 @@ export default function OwnerLogin() {
               Guest Payments
             </Link>
             <Link
+              href="/owner/creators"
+              className="rounded-full border border-amber-300/40 px-6 py-3 text-sm font-bold text-amber-200 transition hover:bg-amber-300/10"
+            >
+              Creator Verification
+            </Link>
+            <Link
               href="/owner/reports"
               className="rounded-full border border-red-400/50 px-6 py-3 text-sm font-bold text-red-300 transition hover:bg-red-400/10"
             >

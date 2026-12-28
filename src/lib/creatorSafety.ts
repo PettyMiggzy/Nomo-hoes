@@ -11,11 +11,13 @@ const forbidden = [
 
 export function creatorPromptError(text: string): string | null {
   if (!text.trim()) return "Enter a prompt.";
-  const normalized = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[_—–]/g, " ");
-  // Names in ordinary title case are held for review instead of being sent to
-  // an adult generator. This deliberately favors false positives over likenesses.
-  const namedPerson = /\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b/.test(normalized);
-  if (namedPerson || forbidden.some((pattern) => pattern.test(normalized))) {
+  const normalized = text.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "").replace(/[_\u2013\u2014]/g, " ");
+  // Titles and place names are allowed. Named subjects in likeness requests
+  // and directly named public figures are held back.
+  const likenessOfName = /\b(?:photo(?:graph)?|selfie|portrait|picture|image|video|likeness)\s+of\s+(?:[A-Z][a-z]{2,}\s+){1,2}[A-Z][a-z]{2,}\b|\b(?:depict|resemble|looks?\s+like|impersonate)\s+(?:[A-Z][a-z]{2,}\s+){1,2}[A-Z][a-z]{2,}\b/.test(normalized);
+  const namedSubject = /\b(?:featuring|starring|imitating)\s+(?:[A-Z][a-z]{2,}\s+){1,2}[A-Z][a-z]{2,}\b|\b(?:[A-Z][a-z]{2,}\s+){1,2}[A-Z][a-z]{2,}\s+(?:dancing|posing|speaking|singing|smiling|talking)\b/.test(normalized);
+  const publicFigure = /\b(?:Taylor\s+Swift|Ariana\s+Grande|Billie\s+Eilish|Selena\s+Gomez|Kim\s+Kardashian|Scarlett\s+Johansson|Emma\s+Watson|Barack\s+Obama|Donald\s+Trump|Elon\s+Musk)\b/i.test(normalized);
+  if (likenessOfName || namedSubject || publicFigure || forbidden.some((pattern) => pattern.test(normalized))) {
     return "Only consenting fictional adults are allowed. Prompts involving minors, real people or non-consent are blocked.";
   }
   return null;
