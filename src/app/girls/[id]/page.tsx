@@ -107,7 +107,7 @@ export default async function GirlPage({
                 fill
                 sizes="(max-width: 1024px) 100vw, 40rem"
                 className="object-cover"
-                style={{ objectPosition: "center center" }}
+                style={{ objectPosition: "50% 18%" }}
                 priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
