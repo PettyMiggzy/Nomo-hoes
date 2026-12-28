@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const CREDITS_PER_IMAGE = PRICING.creditsPerImage;
-const MAX_SCENE_LEN = 300;
+const MAX_SCENE_LEN = 800;
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   const scene = body.scene.trim();
   const variant = Number.isFinite(body.variant) ? Number(body.variant) : 0;
-  const prompt = `masterpiece, highly detailed, ${girl.scenePrompt}, mature adult woman proportions, ${scene}, explicit, nsfw, soft lighting, fantasy illustration`;
+  const prompt = `photorealistic, ${scene}, ${girl.scenePrompt}, mature adult woman proportions, explicit, nsfw, highly detailed, natural skin texture, soft lighting`;
 
   try {
     const image = await veniceGenerateImage(prompt, girl.seed + variant);
