@@ -44,7 +44,7 @@ export default function GirlCardPreview({
       onBlur={stopPreview}
     >
       <Image
-        src={`/girls/${girlId}.webp`}
+        src={`/girls/banners/${girlId}.webp`}
         alt={girlName}
         fill
         sizes={sizes}
@@ -55,7 +55,7 @@ export default function GirlCardPreview({
         <video
           ref={videoRef}
           src={`/girls/${girlId}-anim.mp4`}
-          poster={`/girls/${girlId}.webp`}
+          poster={`/girls/banners/${girlId}.webp`}
           muted
           playsInline
           loop
