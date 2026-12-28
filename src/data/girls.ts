@@ -20,6 +20,7 @@ const variant = (look: string, scene: string) => `photorealistic photo of a beau
 export const GIRLS: Girl[] = [
   {
     id: "emily",
+    cardFit: "contain",
     voiceId: "Vivian",
     voiceSpeed: 0.92,
     voicePreview: "There you are. Come a little closer and tell me what you've been thinking about.",
@@ -104,6 +105,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "jazz",
+    cardFit: "contain",
     voiceId: "Serena",
     voiceSpeed: 0.9,
     voicePreview: "There you are. Come closer and tell me what you have in mind.",
@@ -125,6 +127,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "luna",
+    cardFit: "contain",
     voiceId: "Ono_Anna",
     voiceSpeed: 0.88,
     voicePreview: "I had a feeling you'd find your way back to me...",
@@ -146,6 +149,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "nia",
+    cardFit: "contain",
     voiceId: "Serena",
     voiceSpeed: 0.92,
     voicePreview: "Come on in. I've been waiting to hear what you've got to say.",
@@ -166,6 +170,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "brielle",
+    cardFit: "contain",
     voiceId: "Vivian",
     voiceSpeed: 0.94,
     voicePreview: "Well, hello. You picked a good time to find me.",
@@ -229,4 +234,5 @@ export type Girl = {
   sceneVariants: string[];
   seed: number;
   teaserIds?: number[];
+  cardFit?: "cover" | "contain";
 };

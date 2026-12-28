@@ -9,16 +9,19 @@ export default function GirlCardPreview({
   girlId,
   girlName,
   sizes,
+  fit = "cover",
   priority = false,
 }: {
   girlId: string;
   girlName: string;
   sizes: string;
+  fit?: "cover" | "contain";
   priority?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const hasVideo = VIDEO_PREVIEWS.has(girlId);
+  const isContain = fit === "contain";
 
   const startPreview = () => {
     if (!hasVideo || !videoRef.current) return;
@@ -49,7 +52,7 @@ export default function GirlCardPreview({
         fill
         sizes={sizes}
         priority={priority}
-        className={`object-cover transition duration-700 motion-reduce:transition-none group-hover:scale-[1.08] group-focus-visible:scale-[1.08] ${playing ? "opacity-0" : "opacity-100"}`}
+        className={`transition duration-700 motion-reduce:transition-none ${isContain ? "object-contain" : "object-cover group-hover:scale-[1.08] group-focus-visible:scale-[1.08]"} ${playing ? "opacity-0" : "opacity-100"}`}
       />
       {hasVideo ? (
         <video
@@ -61,7 +64,7 @@ export default function GirlCardPreview({
           loop
           preload="none"
           aria-hidden="true"
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none ${playing ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 h-full w-full transition-opacity duration-300 motion-reduce:transition-none ${isContain ? "object-contain" : "object-cover"} ${playing ? "opacity-100" : "opacity-0"}`}
           onError={stopPreview}
         />
       ) : (

@@ -386,6 +386,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                           <GirlCardPreview
                             girlId={creator.id}
                             girlName={creator.name}
+                            fit={creator.cardFit}
                             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 28vw, (min-width: 640px) 42vw, 48vw"
                           />
                           <span className="absolute left-3 top-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-100 backdrop-blur-sm">
