@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import BrandWordmark from "@/components/BrandWordmark";
@@ -102,12 +101,12 @@ export default async function GirlPage({
           <div className="relative overflow-hidden rounded-2xl border border-white/10">
             <div className="relative h-72 w-full sm:h-96">
               <Image
-                src={`/girls/banners/${girl.id}.webp`}
+                src={`/girls/${girl.id}.webp`}
                 alt={girl.name}
                 fill
                 sizes="(max-width: 1024px) 100vw, 40rem"
                 className="object-cover"
-                style={{ objectPosition: "center center" }}
+                style={{ objectPosition: "50% 18%" }}
                 priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />

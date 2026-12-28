@@ -1,4 +1,3 @@
- // keep your existing type; paste below as the whole file
 
 // Fixed descriptor per girl, repeated verbatim in every art prompt so the face
 // and body stay consistent from image to image.

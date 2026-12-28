@@ -175,8 +175,7 @@ export async function activateVip(wallet: string, reason: string, txHash: string
 }
 
 async function freeLimit(wallet: string): Promise<number> {
-  if (isGuestWallet(wallet)) return GUEST_FREE_MESSAGES;
-  return (await vipUntil(wallet)) ? PRICING.vipFreeMessages : PRICING.walletFreeMessages;
+  return GUEST_FREE_MESSAGES;
 }
 
 async function messagesUsed(wallet: string): Promise<number> {
@@ -197,7 +196,7 @@ export async function canSendMessage(
   if ((await creditBalance(wallet)) >= CREDITS_PER_BATCH) return { ok: true };
   return {
     ok: false,
-    reason: `Free messages used up for today. $${CREDITS_PER_BATCH} in credits buys the next ${MESSAGES_PER_BATCH} ${MESSAGES_PER_BATCH === 1 ? "message" : "messages"} — or grab a VIP Pass for ${PRICING.vipFreeMessages} free a day.`,
+    reason: `Your 5 free messages are used. Each new message costs $${CREDITS_PER_BATCH} in credits.`,
   };
 }
 
@@ -254,9 +253,7 @@ export async function usageStats(wallet: string) {
     creditBalance(wallet),
     vipUntil(wallet),
   ]);
-  const free = isGuestWallet(wallet)
-    ? GUEST_FREE_MESSAGES
-    : vip ? PRICING.vipFreeMessages : PRICING.walletFreeMessages;
+  const free = GUEST_FREE_MESSAGES;
   return {
     messagesUsed: used,
     freeMessagesRemaining: Math.max(0, free - used),

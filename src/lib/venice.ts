@@ -41,7 +41,7 @@ export async function veniceChat(
   const res = await veniceFetch("/chat/completions", {
     model: CHAT_MODEL,
     temperature: 0.9,
-    max_tokens: 400,
+    max_tokens: 700,
     messages: [{ role: "system", content: `${systemPrompt}\n\n${IDENTITY_GUARD}` }, ...messages],
     venice_parameters: { include_venice_system_prompt: false },
   });
@@ -54,7 +54,7 @@ export async function veniceChat(
 
 const EXPLICIT_NEGATIVE =
   "child, childlike, loli, young, teen, underage, flat chest, small body proportions like a child, " +
-  "deformed, extra limbs, extra fingers, blurry, watermark, text, real photo of a person";
+  "deformed, extra limbs, extra fingers, blurry, watermark, text";
 
 export async function veniceGenerateImage(
   prompt: string,

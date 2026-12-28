@@ -321,7 +321,7 @@ export default function GirlChat({
         )}
         {gate === "guest" && (
           <div className="flex flex-col items-center gap-3 self-center rounded-2xl border border-[#d8ab5f]/30 bg-[#d8ab5f]/10 px-4 py-4 text-center text-xs text-[#f7dfa6]">
-            <p>*{girl.name} pouts* That is all your free messages for today. Connect a wallet to keep going, more free messages daily, and VIP gets the most.</p>
+            <p>*{girl.name} pouts* You used your 5 free messages. Connect a wallet and add credits to keep chatting; each new message costs 0.5 credits.</p>
             <WalletConnect onConnected={(s) => { setSession(s); setGate(null); }} />
           </div>
         )}
