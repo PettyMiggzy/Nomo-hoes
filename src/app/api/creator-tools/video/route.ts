@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     if (!response.ok) throw new Error(`Venice queue ${response.status}`);
     const queued = (await response.json()) as { queue_id?: unknown };
     if (typeof queued.queue_id !== "string" || !queued.queue_id) throw new Error("Missing video queue ID");
-    await markVideoQueued(job.id, queued.queue_id);
+    await markVideoQueued(job.id, queued.queue_id, VIDEO_MODEL);
     return NextResponse.json({ id: job.id, status: "processing" });
   } catch (cause) {
     console.error("Creator video queue failed", cause);

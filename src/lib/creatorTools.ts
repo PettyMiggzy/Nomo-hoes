@@ -6,7 +6,7 @@ import { normalizeWallet } from "@/lib/address";
 export type ToolKind = "voice" | "video";
 export type ToolJob = {
   id: string; wallet: string; kind: ToolKind; status: "processing" | "ready" | "failed";
-  prompt: string; voiceId: string | null; queueId: string | null; mediaKey: string | null;
+  prompt: string; voiceId: string | null; queueId: string | null; model: string | null; mediaKey: string | null;
   error: string | null; approved: boolean; createdAt: string;
 };
 
@@ -21,12 +21,13 @@ async function ensureSchema() {
     await db()`CREATE TABLE IF NOT EXISTS creator_tool_jobs (
     id UUID PRIMARY KEY, wallet TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('voice','video')),
     status TEXT NOT NULL DEFAULT 'processing' CHECK (status IN ('processing','ready','failed')),
-    prompt TEXT NOT NULL, voice_id TEXT, queue_id TEXT, media_key TEXT,
+    prompt TEXT NOT NULL, voice_id TEXT, queue_id TEXT, model TEXT, media_key TEXT,
     price NUMERIC NOT NULL, refunded BOOLEAN NOT NULL DEFAULT false,
     approved BOOLEAN NOT NULL DEFAULT false, error TEXT, poll_started_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`;
     await db()`ALTER TABLE creator_tool_jobs ADD COLUMN IF NOT EXISTS charged BOOLEAN NOT NULL DEFAULT false`;
+    await db()`ALTER TABLE creator_tool_jobs ADD COLUMN IF NOT EXISTS model TEXT`;
     await db()`UPDATE creator_tool_jobs j SET charged=true WHERE NOT charged AND EXISTS (
       SELECT 1 FROM credit_ledger l WHERE l.wallet=j.wallet AND l.reason='creator-'||j.kind||':'||j.id)`;
     await db()`CREATE OR REPLACE FUNCTION create_charged_tool_job(p_id UUID,p_wallet TEXT,p_kind TEXT,p_prompt TEXT,p_price NUMERIC,p_voice TEXT)
@@ -65,6 +66,7 @@ function mapJob(row: Record<string, unknown>): ToolJob {
     status: row.status as ToolJob["status"], prompt: String(row.prompt),
     voiceId: row.voice_id ? String(row.voice_id) : null,
     queueId: row.queue_id ? String(row.queue_id) : null,
+    model: row.model ? String(row.model) : null,
     mediaKey: row.media_key ? String(row.media_key) : null,
     error: row.error ? String(row.error) : null, approved: row.approved === true,
     createdAt: new Date(String(row.created_at)).toISOString(),
@@ -119,9 +121,9 @@ export async function reconcileStaleToolJobs(wallet?: string): Promise<number> {
   return rows.length;
 }
 
-export async function markVideoQueued(id: string, queueId: string): Promise<void> {
+export async function markVideoQueued(id: string, queueId: string, model: string): Promise<void> {
   await ensureSchema();
-  await db()`UPDATE creator_tool_jobs SET queue_id=${queueId} WHERE id=${id} AND status='processing'`;
+  await db()`UPDATE creator_tool_jobs SET queue_id=${queueId}, model=${model} WHERE id=${id} AND status='processing'`;
 }
 
 export async function finishToolJob(id: string, key: string): Promise<void> {

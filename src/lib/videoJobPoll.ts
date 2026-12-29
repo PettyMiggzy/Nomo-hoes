@@ -13,7 +13,7 @@ export async function pollVideoJob(id: string): Promise<ToolJob | null> {
   try {
     const response = await fetch("https://api.venice.ai/api/v1/video/retrieve", {
       method: "POST", headers: { Authorization: `Bearer ${process.env.VENICE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "minimax-h3-max-text-to-video", queue_id: job.queueId }),
+      body: JSON.stringify({ model: job.model ?? "minimax-h3-max-text-to-video", queue_id: job.queueId }),
       signal: AbortSignal.timeout(45_000), cache: "no-store",
     });
     if (response.ok && (response.headers.get("content-type") ?? "").startsWith("video/")) {
