@@ -6,10 +6,10 @@ function db() {
   if (!url) throw new Error("DATABASE_URL is not configured");
   return neon(url);
 }
-
 let schemaReady: Promise<void> | null = null;
 function ensureSchema(): Promise<void> {
   if (!schemaReady) {
+
     schemaReady = (async () => {
       const sql = db();
       await sql`
@@ -25,9 +25,12 @@ function ensureSchema(): Promise<void> {
           scope TEXT NOT NULL,
           key_hash TEXT NOT NULL,
           bucket BIGINT NOT NULL,
+          expires_at TIMESTAMPTZ NOT NULL,
           request_count INTEGER NOT NULL,
           PRIMARY KEY (scope, key_hash, bucket)
         )`;
+      await sql`ALTER TABLE guest_auth_limits ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ`;
+      await sql`UPDATE guest_auth_limits SET expires_at = to_timestamp(bucket * 3600) WHERE expires_at IS NULL`;
     })().catch((error) => {
       schemaReady = null;
       throw error;
@@ -60,10 +63,11 @@ export async function consumeGuestRateLimit(
   const bucket = Math.floor(Date.now() / (windowSeconds * 1000));
   const keyHash = keyedHash(identity);
   const sql = db();
-  await sql`DELETE FROM guest_auth_limits WHERE bucket < ${bucket - Math.ceil(24 * 60 * 60 / windowSeconds)}`;
+  await sql`DELETE FROM guest_auth_limits WHERE expires_at < now()`;
+  const expiresAt = new Date(Date.now() + windowSeconds * 1000).toISOString();
   const rows = await sql`
-    INSERT INTO guest_auth_limits (scope, key_hash, bucket, request_count)
-    VALUES (${scope}, ${keyHash}, ${bucket}, 1)
+    INSERT INTO guest_auth_limits (scope, key_hash, bucket, request_count, expires_at)
+    VALUES (${scope}, ${keyHash}, ${bucket}, 1, ${expiresAt})
     ON CONFLICT (scope, key_hash, bucket) DO UPDATE
       SET request_count = guest_auth_limits.request_count + 1
     RETURNING request_count`;
