@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-const VIDEO_PREVIEWS = new Set<string>([]);
+const VIDEO_PREVIEWS = new Set<string>(["aliyah", "emily", "jazz", "luna", "mia", "sofia"]);
 
 export default function GirlCardPreview({
   girlId,
@@ -46,6 +46,16 @@ export default function GirlCardPreview({
       onFocus={startPreview}
       onBlur={stopPreview}
     >
+      {isContain ? (
+        <Image
+          src={`/girls/banners/${girlId}.webp`}
+          alt=""
+          fill
+          sizes={sizes}
+          aria-hidden="true"
+          className="scale-110 object-cover opacity-70 blur-xl"
+        />
+      ) : null}
       <Image
         src={`/girls/banners/${girlId}.webp`}
         alt={girlName}
