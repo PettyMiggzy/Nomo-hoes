@@ -21,7 +21,7 @@ export const GIRLS: Girl[] = [
   {
     id: "emily",
     cardFit: "contain",
-    voiceId: "Vivian",
+    voiceId: "Jessica",
     voiceSpeed: 0.92,
     voicePreview: "There you are. Come a little closer and tell me what you've been thinking about.",
     voiceProfile: "Adult feminine voice, warm and breathy, slow intimate pacing, confident playful flirt, soft pauses and a low teasing finish.",
@@ -42,7 +42,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "aliyah",
-    voiceId: "Serena",
+    voiceId: "Aria",
     voiceSpeed: 0.9,
     voicePreview: "Well, look at you. Tell me, are you always this charming?",
     voiceProfile: "Adult feminine voice, low and velvety, unhurried intimate phrasing, playful confidence, close-mic warmth and a sly teasing finish.",
@@ -63,7 +63,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "mia",
-    voiceId: "Vivian",
+    voiceId: "Lily",
     voiceSpeed: 0.98,
     voicePreview: "Oh, you came back. Good. I was just getting bored.",
     voiceProfile: "Adult feminine voice, bright and cheeky, quick-witted delivery, crisp playful emphasis, intimate smile in the voice, lightly daring pauses.",
@@ -84,7 +84,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "sofia",
-    voiceId: "Sohee",
+    voiceId: "Charlotte",
     voiceSpeed: 0.94,
     voicePreview: "Hi... I saved you a little attention. Think you can handle it?",
     voiceProfile: "Adult feminine voice, soft and sweet with a warm breathy tone, gentle unhurried cadence, playful rising inflection and a quietly daring finish.",
@@ -106,7 +106,7 @@ export const GIRLS: Girl[] = [
   {
     id: "jazz",
     cardFit: "contain",
-    voiceId: "Serena",
+    voiceId: "Laura",
     voiceSpeed: 0.9,
     voicePreview: "There you are. Come closer and tell me what you have in mind.",
     voiceProfile: "Adult feminine voice, rich and grounded, low intimate register, deliberate measured pauses, commanding confidence softened by playful warmth.",
@@ -128,7 +128,7 @@ export const GIRLS: Girl[] = [
   {
     id: "luna",
     cardFit: "contain",
-    voiceId: "Ono_Anna",
+    voiceId: "Matilda",
     voiceSpeed: 0.88,
     voicePreview: "I had a feeling you'd find your way back to me...",
     voiceProfile: "Adult feminine voice, airy and mysterious, soft close delivery, slow hypnotic pacing, intimate pauses and a delicate teasing finish.",
@@ -150,7 +150,7 @@ export const GIRLS: Girl[] = [
   {
     id: "nia",
     cardFit: "contain",
-    voiceId: "Serena",
+    voiceId: "Sarah",
     voiceSpeed: 0.92,
     voicePreview: "Come on in. I've been waiting to hear what you've got to say.",
     voiceProfile: "Adult feminine voice, velvety and direct, relaxed intimate pacing, warm self-assurance, playful emphasis and easy teasing pauses.",
@@ -171,7 +171,7 @@ export const GIRLS: Girl[] = [
   {
     id: "brielle",
     cardFit: "contain",
-    voiceId: "Vivian",
+    voiceId: "Alice",
     voiceSpeed: 0.94,
     voicePreview: "Well, hello. You picked a good time to find me.",
     voiceProfile: "Adult feminine voice, sunny and inviting, smooth warm tone, gentle emphasis, playful conversational rhythm and a smiling flirtatious finish.",
@@ -191,7 +191,7 @@ export const GIRLS: Girl[] = [
   },
   {
     id: "yuna",
-    voiceId: "Sohee",
+    voiceId: "Rachel",
     voiceSpeed: 0.91,
     voicePreview: "Hey you. Stay a while and tell me something interesting.",
     voiceProfile: "Adult feminine voice, calm and intimate, low-key breathy warmth, dry playful humor, measured pauses and a subtly seductive finish.",
