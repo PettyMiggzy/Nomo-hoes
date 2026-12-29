@@ -4,7 +4,7 @@ import Link from "next/link";
 import BrandWordmark from "@/components/BrandWordmark";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { GIRLS, getGirl } from "@/data/girls";
+import { GIRLS, resolveGirl } from "@/data/girls";
 import { PRICING } from "@/lib/pricing";
 import GirlChat from "@/components/GirlChat";
 import NsfwTeaser from "@/components/NsfwTeaser";
@@ -23,7 +23,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const girl = getGirl(id);
+  const girl = await resolveGirl(id);
   if (!girl) return {};
   return {
     title: `${girl.name} - HOEZ.online`,
@@ -38,7 +38,7 @@ export default async function GirlPage({
 }) {
   await connection();
   const { id } = await params;
-  const girl = getGirl(id);
+  const girl = await resolveGirl(id);
   if (!girl) notFound();
   const teaserIds = girl.teaserIds ?? [1, 2];
 

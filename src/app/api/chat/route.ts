@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { AI_HONESTY, getGirl } from "@/data/girls";
+import { AI_HONESTY, resolveGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import {
   chatFreeLimit,
@@ -42,7 +42,7 @@ function wantsPicture(userText: string): boolean {
 }
 
 async function tryImage(girlId: string): Promise<string | null> {
-  const girl = getGirl(girlId);
+  const girl = await resolveGirl(girlId);
   if (!girl) return null;
   try {
     const prompt = `masterpiece, highly detailed, ${girl.scenePrompt}, mature adult woman, explicit, NSFW, soft lighting, fantasy illustration`;
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const girl = body.girlId ? getGirl(body.girlId) : undefined;
+  const girl = body.girlId ? await resolveGirl(body.girlId) : undefined;
   if (!girl) {
     return NextResponse.json({ error: "Unknown girl" }, { status: 400 });
   }

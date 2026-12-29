@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getGirl } from "@/data/girls";
+import { resolveGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
 import { creditBalance } from "@/lib/credits";
 import { chargeImageJob, finishImageJob, refundImageJob } from "@/lib/imageJobs";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const girl = body.girlId ? getGirl(body.girlId) : undefined;
+  const girl = body.girlId ? await resolveGirl(body.girlId) : undefined;
   if (!girl || !body.scene) {
     return NextResponse.json({ error: "Missing girlId or scene" }, { status: 400 });
   }

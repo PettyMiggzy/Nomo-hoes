@@ -220,6 +220,34 @@ export function getGirl(id: string): Girl | undefined {
   return GIRLS.find((g) => g.id === id);
 }
 
+// Community girls live in the DB; house girls stay static. Resolve both.
+export async function getCommunityGirl(id: string): Promise<Girl | undefined> {
+  const { neon } = await import("@neondatabase/serverless");
+  const url = process.env.DATABASE_URL;
+  if (!url) return undefined;
+  const rows = await neon(url)`SELECT * FROM community_girls WHERE id = ${id} AND status = 'live' LIMIT 1`;
+  const r = rows[0];
+  if (!r) return undefined;
+  return {
+    id: String(r.id),
+    voiceId: String(r.voice_id),
+    voiceSpeed: 1,
+    voicePreview: String(r.voice_id),
+    voiceProfile: String(r.voice_profile ?? ""),
+    name: String(r.name),
+    tagline: String(r.tagline ?? ""),
+    persona: String(r.persona ?? ""),
+    portraitPrompt: String(r.look_prompt ?? ""),
+    scenePrompt: String(r.look_prompt ?? ""),
+    sceneVariants: [],
+    seed: Number(r.seed ?? 1),
+  };
+}
+
+export async function resolveGirl(id: string): Promise<Girl | undefined> {
+  return getGirl(id) ?? (await getCommunityGirl(id));
+}
+
 export type Girl = {
   id: string;
   voiceId: string;

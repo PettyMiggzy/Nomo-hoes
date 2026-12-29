@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getGirl } from "@/data/girls";
+import { resolveGirl } from "@/data/girls";
 import { claimVoiceCache, finishVoiceCache, releaseVoiceCache, signVoiceReply, verifyVoiceReply } from "@/lib/voice";
 import { voiceText } from "@/lib/voiceText";
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (typeof body.girlId !== "string" || typeof body.text !== "string" || typeof body.signature !== "string") {
     return NextResponse.json({ error: "Missing signed reply" }, { status: 400 });
   }
-  const girl = getGirl(body.girlId);
+  const girl = await resolveGirl(body.girlId);
   const text = body.text;
   if (!girl || !text || text.length > 4096 || !verifyVoiceReply(girl.id, text, body.signature)) {
     return NextResponse.json({ error: "This reply is not approved for voice." }, { status: 403 });
