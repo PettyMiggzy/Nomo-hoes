@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { grantCredits } from "@/lib/credits";
 
 function db() {
   const url = process.env.DATABASE_URL;
