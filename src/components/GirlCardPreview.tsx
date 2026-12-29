@@ -62,7 +62,7 @@ export default function GirlCardPreview({
         fill
         sizes={sizes}
         priority={priority}
-        className={`transition duration-700 motion-reduce:transition-none ${isContain ? "object-contain" : "object-cover group-hover:scale-[1.08] group-focus-visible:scale-[1.08]"} ${playing ? "opacity-0" : "opacity-100"}`}
+        className={`transition duration-700 motion-reduce:transition-none ${isContain ? "object-contain" : "object-cover group-hover:scale-[1.08] group-focus-visible:scale-[1.08]"} ${!hasVideo && !isContain ? "kenburns" : ""} ${playing ? "opacity-0" : "opacity-100"}`}
       />
       {hasVideo ? (
         <video
