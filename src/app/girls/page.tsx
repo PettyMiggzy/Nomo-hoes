@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GIRLS } from "@/data/girls";
+import { liveCommunityGirls } from "@/lib/communityGirls";
 import BrandWordmark from "@/components/BrandWordmark";
 import GirlCardPreview from "@/components/GirlCardPreview";
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
     `${GIRLS.length} fictional AI companions, each with their own personality. Chat and unlock art with credits. 18+ fictional AI characters.`,
 };
 
-export default function GirlsPage() {
+export default async function GirlsPage() {
+  const community = await liveCommunityGirls().catch(() => []);
   return (
     <div className="flex flex-1 flex-col bg-[#080808] text-white">
       <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
@@ -46,6 +48,20 @@ export default function GirlsPage() {
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-8 text-left">
                 <p className="text-sm font-bold text-white">{g.name}</p>
                 <p className="text-[11px] leading-tight text-neutral-300">{g.tagline}</p>
+              </div>
+            </Link>
+          ))}
+          {community.map((c) => (
+            <Link
+              key={c.id}
+              href={`/girls/${c.id}`}
+              className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[#d8ab5f]/30"
+            >
+              <span className="absolute inset-0 block bg-gradient-to-br from-[#2a1220] to-[#0a0a0a]" />
+              <span className="absolute left-2 top-2 z-10 rounded-full bg-[#d8ab5f] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black">AI companion</span>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-8 text-left">
+                <p className="text-sm font-bold text-white">{c.name}</p>
+                <p className="text-[11px] leading-tight text-neutral-300">{c.tagline}</p>
               </div>
             </Link>
           ))}
