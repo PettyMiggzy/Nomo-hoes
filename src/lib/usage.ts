@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -18,7 +19,7 @@ export async function logUsage(
 ): Promise<void> {
   await db()`
     INSERT INTO usage_log (wallet, kind, billed, cost_usd)
-    VALUES (${wallet?.toLowerCase() ?? null}, ${kind}, ${billed}, ${costUsd})`;
+    VALUES (${wallet ? normalizeWallet(wallet) : null}, ${kind}, ${billed}, ${costUsd})`;
 }
 
 export type DayStats = {

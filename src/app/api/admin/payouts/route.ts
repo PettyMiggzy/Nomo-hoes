@@ -1,23 +1,33 @@
 import { NextResponse } from "next/server";
-import { erc20Abi, formatUnits, isHash } from "viem";
+import { erc20Abi, formatUnits } from "viem";
 import { getSession, publicClient } from "@/lib/auth";
 import { creatorLiabilities, getPayout, markPayoutPaid, pendingPayouts, recentPayouts, rejectPayout } from "@/lib/earnings";
-import { paymentConfig, verifyTokenTransfer, PaymentError } from "@/lib/payments";
-import { claimTxs, releaseTxs } from "@/lib/txGuard";
+import { paymentConfig, verifyPayment, PaymentError } from "@/lib/payments";
+import { solTokenBalance } from "@/lib/solana";
+import { txAlreadyRedeemed } from "@/lib/txGuard";
+import { getCreator } from "@/lib/creatorProfile";
 
 export const runtime = "nodejs";
 
+async function evmBalance(treasury: string, token: string): Promise<number> {
+  const client = publicClient();
+  const addr = token as `0x${string}`;
+  const [raw, decimals] = await Promise.all([
+    client.readContract({ address: addr, abi: erc20Abi, functionName: "balanceOf", args: [treasury as `0x${string}`] }),
+    client.readContract({ address: addr, abi: erc20Abi, functionName: "decimals" }),
+  ]);
+  return Number(formatUnits(raw, decimals));
+}
+
+// USDG across both treasuries; null if none is configured or one can't be read.
 async function treasuryUsdg(): Promise<number | null> {
-  const { treasury, token } = paymentConfig();
-  if (!treasury) return null;
+  const configured = (["evm", "sol"] as const).map((chain) => paymentConfig(chain)).filter((c) => c.treasury && c.token);
+  if (!configured.length) return null;
   try {
-    const client = publicClient();
-    const addr = token as `0x${string}`;
-    const [raw, decimals] = await Promise.all([
-      client.readContract({ address: addr, abi: erc20Abi, functionName: "balanceOf", args: [treasury as `0x${string}`] }),
-      client.readContract({ address: addr, abi: erc20Abi, functionName: "decimals" }),
-    ]);
-    return Number(formatUnits(raw, decimals));
+    const balances = await Promise.all(
+      configured.map((c) => (c.chain === "sol" ? solTokenBalance(c.treasury!, c.token!) : evmBalance(c.treasury!, c.token!))),
+    );
+    return balances.reduce((a, b) => a + b, 0);
   } catch (e) {
     console.error("treasury balance error", e);
     return null;
@@ -34,13 +44,13 @@ export async function GET() {
     pending,
     recent,
     pool: {
-      treasury: paymentConfig().treasury,
+      treasuries: [paymentConfig("evm").treasury, paymentConfig("sol").treasury].filter(Boolean),
       usdgInPool: pool,
       creatorsOwed: owedTotal,
       creatorEarnings: owed.earnings,
       pendingPayouts: owed.pendingPayouts,
       paidOut: owed.paidOut,
-      // What's safely yours to spend (e.g. on NOMO buybacks).
+      // What's safely yours to spend (e.g. on HO buybacks).
       platformShare: pool === null ? null : Math.max(0, Math.round((pool - owedTotal) * 100) / 100),
     },
   });
@@ -62,11 +72,14 @@ export async function POST(request: Request) {
     return ok ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Couldn't reject" }, { status: 409 });
   }
   if (b.action !== "paid") return NextResponse.json({ error: "Unknown action" }, { status: 400 });
-  if (!b.txHash || !isHash(b.txHash)) return NextResponse.json({ error: "Paste the payout transaction hash" }, { status: 400 });
+  if ((await getCreator(payout.wallet))?.status !== "verified") {
+    return NextResponse.json({ error: "Creator verification is required before payout" }, { status: 403 });
+  }
+  if (!b.txHash) return NextResponse.json({ error: "Paste the payout transaction hash" }, { status: 400 });
 
   let sent: number;
   try {
-    sent = await verifyTokenTransfer(b.txHash, null, paymentConfig().token, payout.payoutWallet);
+    sent = await verifyPayment(b.txHash, null, payout.payoutWallet);
   } catch (e) {
     if (e instanceof PaymentError) {
       return NextResponse.json({ error: `${e.message} (USDG to ${payout.payoutWallet})` }, { status: e.status });
@@ -76,17 +89,11 @@ export async function POST(request: Request) {
   if (sent < payout.amount - 1e-6) {
     return NextResponse.json({ error: `That transfer sent ${sent} USDG; this payout is ${payout.amount}` }, { status: 400 });
   }
-  if (!(await claimTxs(`payout:${id}`, b.txHash))) {
+  if (await txAlreadyRedeemed(b.txHash)) {
     return NextResponse.json({ error: "That transaction was already used" }, { status: 400 });
   }
-  try {
-    if (!(await markPayoutPaid(id, b.txHash))) {
-      await releaseTxs(b.txHash);
-      return NextResponse.json({ error: "Payout was already resolved" }, { status: 409 });
-    }
-  } catch (e) {
-    await releaseTxs(b.txHash);
-    throw e;
+  if (!(await markPayoutPaid(id, b.txHash))) {
+    return NextResponse.json({ error: "Payout was already resolved or the transaction was used" }, { status: 409 });
   }
   return NextResponse.json({ success: true });
 }

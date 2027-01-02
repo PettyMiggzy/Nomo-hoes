@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { chainOf, explorerAddress, explorerTx } from "@/lib/address";
 import { usd } from "@/lib/money";
 
 type Payout = {
@@ -16,7 +17,7 @@ type Payout = {
   resolvedAt: string | null;
 };
 type Pool = {
-  treasury: string | null;
+  treasuries: string[];
   usdgInPool: number | null;
   creatorsOwed: number;
   creatorEarnings: number;
@@ -24,8 +25,6 @@ type Pool = {
   paidOut: number;
   platformShare: number | null;
 };
-
-const EXPLORER = "https://robinhoodchain.blockscout.com";
 
 export default function OwnerPayoutsPage() {
   const [data, setData] = useState<{ pending: Payout[]; recent: Payout[]; pool: Pool } | null>(null);
@@ -72,11 +71,11 @@ export default function OwnerPayoutsPage() {
   const pool = data?.pool;
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Pool &amp; Payouts</h1>
+          <h1 className="text-2xl font-black text-amber-50">Pool &amp; Payouts</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -87,11 +86,11 @@ export default function OwnerPayoutsPage() {
           <section className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               { label: "USDG in pool", value: pool.usdgInPool === null ? "—" : usd(pool.usdgInPool), tone: "text-white" },
-              { label: "Owed to creators", value: usd(pool.creatorsOwed), tone: "text-amber-300" },
-              { label: "Yours to spend", value: pool.platformShare === null ? "—" : usd(pool.platformShare), tone: "text-emerald-300" },
+              { label: "Owed to creators", value: usd(pool.creatorsOwed), tone: "text-amber-200" },
+              { label: "Yours to spend", value: pool.platformShare === null ? "—" : usd(pool.platformShare), tone: "text-amber-200" },
               { label: "Paid out so far", value: usd(pool.paidOut), tone: "text-neutral-300" },
             ].map((c) => (
-              <div key={c.label} className="rounded-2xl border border-white/10 bg-neutral-900/60 p-4">
+              <div key={c.label} className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-4">
                 <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-500">{c.label}</p>
                 <p className={`mt-1 text-xl font-black ${c.tone}`}>{c.value}</p>
               </div>
@@ -99,51 +98,50 @@ export default function OwnerPayoutsPage() {
             <p className="col-span-2 text-xs text-neutral-500 sm:col-span-4">
               &quot;Owed to creators&quot; is their unpaid earnings ({usd(pool.creatorEarnings)}) plus pending cash-outs (
               {usd(pool.pendingPayouts)}). Only spend &quot;Yours to spend&quot; on buybacks — the rest belongs to creators.
-              {pool.treasury && (
-                <>
+              {pool.treasuries.map((treasury) => (
+                <span key={treasury}>
                   {" "}
                   Pool wallet:{" "}
-                  <a href={`${EXPLORER}/address/${pool.treasury}`} target="_blank" rel="noopener noreferrer" className="underline">
-                    {pool.treasury}
+                  <a href={explorerAddress(treasury)} target="_blank" rel="noopener noreferrer" className="underline">
+                    {treasury}
                   </a>
-                </>
-              )}
+                </span>
+              ))}
             </p>
           </section>
         )}
 
         <h2 className="mb-3 text-lg font-black">Pending cash-outs</h2>
         <p className="mb-4 text-sm text-neutral-400">
-          Send the exact USDG amount to the payout wallet from any wallet you like, then paste the transaction hash — it&apos;s
+          Send the exact USDG amount to the payout wallet, on that wallet&apos;s chain, then paste the transaction hash or signature — it&apos;s
           checked on chain before the payout is marked paid. The creator&apos;s credits were already taken off their balance
           when they requested it.
         </p>
         {data && data.pending.length === 0 && <p className="text-center text-neutral-500">No pending cash-outs.</p>}
         <div className="flex flex-col gap-3">
           {data?.pending.map((p) => (
-            <div key={p.id} className="rounded-2xl border border-white/10 bg-neutral-900/60 p-4 text-left text-sm">
+            <div key={p.id} className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-4 text-left text-sm">
               <p className="text-lg font-black text-white">{usd(p.amount)} USDG</p>
               <p className="text-neutral-400">
-                Send to <span className="font-mono text-xs text-white">{p.payoutWallet}</span>
+                Send on {chainOf(p.payoutWallet) === "sol" ? "Solana" : "Robinhood Chain"} to{" "}
+                <span className="font-mono text-xs text-white">{p.payoutWallet}</span>
               </p>
               <p className="text-xs text-neutral-500">
                 Creator{" "}
-                <Link href={`/creators/${p.wallet}`} className="underline">
-                  {p.wallet}
-                </Link>{" "}
+                {p.wallet}{" "}
                 · requested {new Date(p.createdAt).toLocaleString()}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <input
                   value={tx[p.id] ?? ""}
                   onChange={(e) => setTx((t) => ({ ...t, [p.id]: e.target.value }))}
-                  placeholder="0x… payout transaction hash"
+                  placeholder={chainOf(p.payoutWallet) === "sol" ? "Payout transaction signature" : "0x… payout transaction hash"}
                   className="min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-1.5 font-mono text-xs text-white focus:outline-none"
                 />
                 <button
                   disabled={busy === p.id || !tx[p.id]?.trim()}
                   onClick={() => act(p, "paid")}
-                  className="rounded-full bg-emerald-400 px-4 py-1.5 text-xs font-bold text-black disabled:opacity-40"
+                  className="rounded-full bg-amber-300 px-4 py-1.5 text-xs font-bold text-black disabled:opacity-40"
                 >
                   Mark paid
                 </button>
@@ -170,7 +168,7 @@ export default function OwnerPayoutsPage() {
                     {usd(p.amount)} → <span className="font-mono">{p.payoutWallet.slice(0, 10)}…</span>
                   </span>
                   {p.status === "paid" && p.txHash ? (
-                    <a href={`${EXPLORER}/tx/${p.txHash}`} target="_blank" rel="noopener noreferrer" className="text-emerald-300 underline">
+                    <a href={explorerTx(p.txHash)} target="_blank" rel="noopener noreferrer" className="text-amber-200 underline">
                       paid
                     </a>
                   ) : (

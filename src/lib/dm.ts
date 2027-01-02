@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { normalizeWallet } from "@/lib/address";
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -12,8 +13,8 @@ function ensureSchema(): Promise<void> {
   if (!schemaReady) {
     schemaReady = (async () => {
       const sql = db();
-      // Per-creator DM settings live on the creators table (marketplace.ts owns
-      // it; created here too in case DMs are touched before the marketplace).
+      // Per-creator DM settings live on the creators table. Existing
+      // conversations remain readable after selling features are removed.
       await sql`
         CREATE TABLE IF NOT EXISTS creators (
           wallet TEXT PRIMARY KEY,
@@ -60,7 +61,7 @@ function ensureSchema(): Promise<void> {
   return schemaReady;
 }
 
-const addr = (wallet: string) => wallet.toLowerCase();
+const addr = normalizeWallet;
 
 export type DmSettings = { enabled: boolean; priceNomo: number | null };
 

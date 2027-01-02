@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usd } from "@/lib/money";
 
 type Ad = { id: number; mediaUrl: string; mediaType: "image" | "video"; linkUrl: string | null };
 
 const ROTATE_MS = 8000;
 
-export default function AdSlot() {
+export default function AdSlot({ price = 99 }: { price?: number }) {
   const [ads, setAds] = useState<Ad[]>([]);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -27,16 +28,21 @@ export default function AdSlot() {
 
   if (ads.length === 0) {
     return (
-      <Link
-        href="/advertise"
-        className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-neutral-900/40 p-4 text-center transition hover:border-pink-500/40 hover:bg-neutral-900/60"
-      >
-        <span className="rounded-full bg-black/70 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-          Ad space
-        </span>
-        <p className="text-sm font-bold text-neutral-300">Run your ad here</p>
-        <p className="text-[11px] text-neutral-500">Right next to every gnome chat, for 7 days</p>
-      </Link>
+      <div>
+        <Link
+          href="/advertise"
+          className="relative flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-neutral-900/40 p-4 text-center transition hover:border-pink-500/40 hover:bg-neutral-900/60"
+        >
+          <span className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-neutral-300">
+            Ad
+          </span>
+          <p className="text-sm font-bold text-neutral-300">Available ad space</p>
+          <p className="text-[11px] text-neutral-500">Shown next to every girl chat</p>
+        </Link>
+        <Link href="/advertise" className="mt-2 block text-center text-xs font-semibold text-neutral-300 hover:text-white">
+          Rent this space, {usd(price)}/week
+        </Link>
+      </div>
     );
   }
 
@@ -53,7 +59,7 @@ export default function AdSlot() {
         className="h-full w-full animate-[fadein_.6s_ease] object-cover"
       />
     ) : (
-      // eslint-disable-next-line @next/next/no-img-element -- arbitrary user-uploaded blob URLs, not local assets
+      // eslint-disable-next-line @next/next/no-img-element -- user-uploaded media served by the ad API
       <img key={ad.id} src={ad.mediaUrl} alt="Advertisement" className="h-full w-full animate-[fadein_.6s_ease] object-cover" />
     );
 
@@ -70,11 +76,16 @@ export default function AdSlot() {
     </div>
   );
 
-  return ad.linkUrl ? (
-    <a href={ad.linkUrl} target="_blank" rel="noopener noreferrer nofollow sponsored">
-      {content}
-    </a>
-  ) : (
-    content
+  return (
+    <div>
+      {ad.linkUrl ? (
+        <a href={ad.linkUrl} target="_blank" rel="noopener noreferrer nofollow sponsored">{content}</a>
+      ) : (
+        content
+      )}
+      <Link href="/advertise" className="mt-2 block text-center text-xs font-semibold text-neutral-300 hover:text-white">
+        Rent this space, {usd(price)}/week
+      </Link>
+    </div>
   );
 }

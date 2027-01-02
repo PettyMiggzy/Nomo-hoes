@@ -36,6 +36,8 @@ yarn-error.log*
 
 # vercel
 .vercel
+.preview-girls/
+.banner-refresh/
 
 # typescript
 *.tsbuildinfo

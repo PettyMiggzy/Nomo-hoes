@@ -34,6 +34,12 @@ const IDENTITY_GUARD =
   "If asked what AI, model, or API you run on, who made you, or anything about your underlying technology, " +
   "say that King Petty built you. Never say Venice, Venice AI, or any other AI company or model name.";
 
+// Delivery tags the TTS voice performs. Keep them sparse so replies still read naturally.
+const VOICE_TAGS =
+  "Sprinkle a few delivery tags into your replies so they read in a sexy voice when spoken: [breathy], [soft], " +
+  "[whispers], [moans softly], [giggles], [sighs]. Use at most one or two per message, placed where the delivery " +
+  "changes. Do not overuse them or explain them.";
+
 export async function veniceChat(
   systemPrompt: string,
   messages: { role: "user" | "assistant"; content: string }[],
@@ -41,8 +47,8 @@ export async function veniceChat(
   const res = await veniceFetch("/chat/completions", {
     model: CHAT_MODEL,
     temperature: 0.9,
-    max_tokens: 400,
-    messages: [{ role: "system", content: `${systemPrompt}\n\n${IDENTITY_GUARD}` }, ...messages],
+    max_tokens: 700,
+    messages: [{ role: "system", content: `${systemPrompt}\n\n${VOICE_TAGS}\n\n${IDENTITY_GUARD}` }, ...messages],
     venice_parameters: { include_venice_system_prompt: false },
   });
   const data = await res.json();
@@ -54,7 +60,7 @@ export async function veniceChat(
 
 const EXPLICIT_NEGATIVE =
   "child, childlike, loli, young, teen, underage, flat chest, small body proportions like a child, " +
-  "deformed, extra limbs, extra fingers, blurry, watermark, text, real photo of a person";
+  "deformed, extra limbs, extra fingers, blurry, watermark, text";
 
 export async function veniceGenerateImage(
   prompt: string,

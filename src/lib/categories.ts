@@ -1,4 +1,4 @@
-// Content categories for premium items and creator posts -- the marketplace
+// Content categories for premium items and legacy creator posts.
 // sidebar filters on these. Safe to import from client components.
 export const CATEGORIES = [
   { id: "riding", label: "Riding" },

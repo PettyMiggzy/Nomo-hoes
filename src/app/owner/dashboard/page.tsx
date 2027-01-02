@@ -51,12 +51,12 @@ export default function OwnerDashboard() {
   const totalImages = stats ? stats.freeImages + stats.paidImages : 0;
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-2xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-black">Profit Dashboard</h1>
+            <h1 className="text-2xl font-black text-amber-50">Profit Dashboard</h1>
             <p className="text-xs text-neutral-500">Today (UTC), updates every 30s</p>
           </div>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
@@ -76,22 +76,22 @@ export default function OwnerDashboard() {
               <p className="text-xs font-bold uppercase tracking-widest text-neutral-400">
                 Revenue − Venice Cost
               </p>
-              <p className={`mt-1 text-4xl font-black ${profit >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+              <p className={`mt-1 text-4xl font-black tracking-tight ${profit >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                 {profit >= 0 ? "+" : ""}
                 {usd(profit)}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-white/10 bg-neutral-900/60 p-5">
-                <p className="text-xs font-bold uppercase tracking-widest text-pink-400">Revenue</p>
+              <div className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Revenue</p>
                 <p className="mt-1 text-2xl font-black text-white">{usd(stats.usdRevenue)}</p>
                 <p className="text-xs text-neutral-500">
                   USDG top-ups today · {stats.vipActivations} VIP
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-neutral-900/60 p-5">
-                <p className="text-xs font-bold uppercase tracking-widest text-violet-400">Venice Cost</p>
+              <div className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Venice Cost</p>
                 <p className="mt-1 text-2xl font-black text-white">{usd(stats.costUsd)}</p>
                 <p className="text-xs text-neutral-500">chat + images, actual spend</p>
               </div>
@@ -102,10 +102,10 @@ export default function OwnerDashboard() {
                 className={`rounded-2xl border p-5 ${
                   stats.venice.usd !== null && stats.venice.usd < LOW_BALANCE_USD
                     ? "border-red-500/40 bg-red-500/10"
-                    : "border-white/10 bg-neutral-900/60"
+                    : "border-amber-300/10 bg-[#11100e]"
                 }`}
               >
-                <p className="text-xs font-bold uppercase tracking-widest text-violet-400">Venice Balance</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-amber-300">Venice Balance</p>
                 <p className="mt-1 text-2xl font-black text-white">
                   {stats.venice.usd !== null ? usd(stats.venice.usd) : "—"}
                 </p>
@@ -118,7 +118,7 @@ export default function OwnerDashboard() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/10 bg-neutral-900/60 p-5">
+            <div className="rounded-2xl border border-amber-300/10 bg-[#11100e] p-5">
               <p className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-400">Usage split</p>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>

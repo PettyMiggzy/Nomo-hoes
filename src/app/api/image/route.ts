@@ -1,16 +1,19 @@
 import { NextResponse } from "next/server";
-import { getGnome } from "@/data/gnomes";
+import { resolveGirl } from "@/data/girls";
 import { getSession } from "@/lib/auth";
-import { debitCredits, grantCredits, creditBalance } from "@/lib/credits";
+import { creditBalance } from "@/lib/credits";
+import { chargeImageJob, finishImageJob, refundImageJob } from "@/lib/imageJobs";
 import { veniceGenerateImage, IMAGE_COST_USD } from "@/lib/venice";
 import { PRICING } from "@/lib/pricing";
 import { logUsage } from "@/lib/usage";
+import { creatorPromptError } from "@/lib/creatorSafety";
+import { consumeGuestRateLimit, requestClientIp } from "@/lib/guestAuth";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const CREDITS_PER_IMAGE = PRICING.creditsPerImage;
-const MAX_SCENE_LEN = 300;
+const MAX_SCENE_LEN = 800;
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -18,22 +21,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  let body: { gnomeId?: string; scene?: string; variant?: number };
+  let body: { girlId?: string; scene?: string; variant?: number };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const gnome = body.gnomeId ? getGnome(body.gnomeId) : undefined;
-  if (!gnome || !body.scene) {
-    return NextResponse.json({ error: "Missing gnomeId or scene" }, { status: 400 });
+  const girl = body.girlId ? await resolveGirl(body.girlId) : undefined;
+  if (!girl || !body.scene) {
+    return NextResponse.json({ error: "Missing girlId or scene" }, { status: 400 });
+  }
+  if (typeof body.scene !== "string" || body.scene.length > MAX_SCENE_LEN) {
+    return NextResponse.json({ error: `Scene must be ${MAX_SCENE_LEN} characters or fewer.` }, { status: 400 });
+  }
+  const safetyError = creatorPromptError(body.scene);
+  if (safetyError) return NextResponse.json({ error: safetyError }, { status: 400 });
+  if (!process.env.VENICE_API_KEY) return NextResponse.json({ error: "Image generation is unavailable right now." }, { status: 503 });
+  if (!(await consumeGuestRateLimit("image-generation", session.wallet, 30, 60)) ||
+      !(await consumeGuestRateLimit("image-generation-ip", requestClientIp(request), 60, 60))) {
+    return NextResponse.json({ error: "Too many image requests. Try again later." }, { status: 429 });
   }
 
   // Charge up front so concurrent requests can't overspend; refund on failure.
+  let jobId: string | null = null;
   if (!session.owner) {
-    const paid = await debitCredits(session.wallet, CREDITS_PER_IMAGE, `image:${gnome.id}`);
-    if (!paid) {
+    jobId = await chargeImageJob(session.wallet, girl.id, CREDITS_PER_IMAGE);
+    if (!jobId) {
       return NextResponse.json(
         {
           error: "insufficient_credits",
@@ -45,21 +59,20 @@ export async function POST(request: Request) {
     }
   }
 
-  const scene = body.scene.slice(0, MAX_SCENE_LEN);
+  const scene = body.scene.trim();
   const variant = Number.isFinite(body.variant) ? Number(body.variant) : 0;
-  const prompt = `masterpiece, highly detailed, ${gnome.scenePrompt}, mature adult woman proportions, ${scene}, explicit, nsfw, soft lighting, fantasy illustration`;
+  const prompt = `photorealistic, ${scene}, ${girl.scenePrompt}, mature adult woman proportions, explicit, nsfw, highly detailed, natural skin texture, soft lighting`;
 
   try {
-    const image = await veniceGenerateImage(prompt, gnome.seed + variant);
+    const image = await veniceGenerateImage(prompt, girl.seed + variant);
     await logUsage(session.wallet, "image", !session.owner, IMAGE_COST_USD);
+    if (jobId) await finishImageJob(jobId);
     return new NextResponse(new Blob([Uint8Array.from(image)]), {
       headers: { "Content-Type": "image/webp" },
     });
   } catch (e) {
     console.error("Venice image error", e);
-    if (!session.owner) {
-      await grantCredits(session.wallet, CREDITS_PER_IMAGE, `refund:image:${gnome.id}`);
-    }
+    if (jobId) await refundImageJob(jobId);
     return NextResponse.json({ error: "Image generation failed" }, { status: 502 });
   }
 }

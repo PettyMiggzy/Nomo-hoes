@@ -5,7 +5,7 @@ import { CHAIN_ID } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-// GET with no query: checks the two ecosystem tokens (NOMO, $NOHOES).
+// GET with no query: checks the site token (HOEZ, $HO).
 // GET ?address=0x...: checks any other Robinhood Chain token on request.
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -22,8 +22,7 @@ export async function GET(request: Request) {
   }
 
   const known: { label: string; address?: string }[] = [
-    { label: "NOMO", address: process.env.NOMO_CONTRACT },
-    { label: "$NOHOES", address: process.env.NOHOES_CONTRACT },
+    { label: "$HO", address: process.env.HOEZ_CONTRACT },
   ];
 
   const tokens = await Promise.all(

@@ -1,0 +1,25 @@
+name: Verify app
+
+on:
+  push:
+    branches:
+      - codex/hoez-ui-refresh
+  pull_request:
+    branches:
+      - claude/nomo-hoes-token-launch-bxb6vj
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

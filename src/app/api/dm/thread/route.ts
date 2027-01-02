@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAddress } from "viem";
+import { isWalletAddress, normalizeWallet } from "@/lib/address";
 import { getSession } from "@/lib/auth";
 import { getMessages, getThread, markRead, sendCreatorReply, sendFanMessage } from "@/lib/dm";
 
@@ -12,14 +12,14 @@ const MAX_LEN = 1000;
 async function participant(creator: string | null, fan: string | null) {
   const session = await getSession();
   if (!session || session.owner) return { error: NextResponse.json({ error: "Sign in with a wallet" }, { status: 401 }) };
-  if (!creator || !fan || !isAddress(creator) || !isAddress(fan)) {
+  if (!creator || !fan || !isWalletAddress(creator) || !isWalletAddress(fan)) {
     return { error: NextResponse.json({ error: "Invalid thread" }, { status: 400 }) };
   }
-  const me = session.wallet.toLowerCase();
-  if (me !== creator.toLowerCase() && me !== fan.toLowerCase()) {
+  const me = normalizeWallet(session.wallet);
+  if (me !== normalizeWallet(creator) && me !== normalizeWallet(fan)) {
     return { error: NextResponse.json({ error: "Not your conversation" }, { status: 403 }) };
   }
-  return { asCreator: me === creator.toLowerCase(), creator, fan };
+  return { asCreator: me === normalizeWallet(creator), creator, fan };
 }
 
 // ?creator=0x..&fan=0x..&after=<last id> -- polled for new messages.

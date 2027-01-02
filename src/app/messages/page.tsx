@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import BrandWordmark from "@/components/BrandWordmark";
 import { useCallback, useEffect, useState } from "react";
 import WalletConnect, { type SessionInfo } from "@/components/WalletConnect";
 import DmChat from "@/components/DmChat";
@@ -40,7 +41,7 @@ export default function MessagesPage() {
   // Deep link from a creator's page: /messages?creator=0x...
   useEffect(() => {
     if (!session || session.owner || !threads) return;
-    const creator = new URLSearchParams(window.location.search).get("creator")?.toLowerCase();
+    const creator = new URLSearchParams(window.location.search).get("creator");
     if (!creator || open) return;
     const t = threads.asFan.find((x) => x.creatorWallet === creator);
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -57,18 +58,19 @@ export default function MessagesPage() {
   const unread = (ts?: Thread[]) => ts?.reduce((n, t) => n + t.unread, 0) ?? 0;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-6 sm:px-6">
-        <Link href="/" className="text-lg font-black tracking-tight">
-          NOMO HOES
+    <div className="flex flex-1 flex-col bg-[#080808] text-white">
+      <nav className="sticky top-0 z-20 mx-auto flex w-full max-w-6xl items-center justify-between border-b border-white/10 bg-black/95 px-4 py-5 backdrop-blur-xl sm:px-6">
+        <Link href="/" className="text-xl">
+          <BrandWordmark />
         </Link>
-        <Link href="/marketplace" className="text-sm font-semibold text-neutral-400 hover:text-white">
-          Marketplace
+        <Link href="/" className="text-sm font-semibold text-neutral-400 hover:text-white">← Home</Link>
+        <Link href="/girls" className="text-sm font-semibold text-neutral-400 hover:text-white">
+          The Girls
         </Link>
       </nav>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pb-24 sm:px-6">
-        <h1 className="text-3xl font-black tracking-tight">Messages</h1>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pb-24 pt-8 sm:px-6">
+        <h1 className="text-3xl font-black tracking-tight text-white">Messages</h1>
 
         {!session ? (
           <div className="mt-6">
@@ -85,7 +87,7 @@ export default function MessagesPage() {
                     key={t}
                     onClick={() => setTab(t)}
                     className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold ${
-                      tab === t ? "bg-pink-500 text-black" : "border border-white/10 text-neutral-300"
+                      tab === t ? "bg-gradient-to-b from-[#f7dfa6] to-[#d8ab5f] text-black" : "border border-white/10 text-neutral-300"
                     }`}
                   >
                     {t === "fan" ? "My chats" : "Creator inbox"}
@@ -104,7 +106,7 @@ export default function MessagesPage() {
                       key={`${t.creatorWallet}-${t.fanWallet}`}
                       onClick={() => setOpen({ creator: t.creatorWallet, fan: t.fanWallet, asCreator: tab === "creator", name })}
                       className={`flex items-center gap-3 rounded-xl border p-3 text-left ${
-                        active ? "border-pink-500/60 bg-pink-500/10" : "border-white/10 bg-neutral-900/60 hover:bg-white/5"
+                        active ? "border-[#d8ab5f]/70 bg-[#d8ab5f]/10" : "border-white/10 bg-[#111113] hover:border-[#d8ab5f]/40 hover:bg-white/5"
                       }`}
                     >
                       {t.peerAvatar ? (
@@ -120,7 +122,7 @@ export default function MessagesPage() {
                         <span className="block truncate text-xs text-neutral-500">{t.lastBody ?? "No messages yet"}</span>
                       </span>
                       {t.unread > 0 && (
-                        <span className="rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-black text-black">{t.unread}</span>
+                        <span className="rounded-full bg-[#d8ab5f] px-2 py-0.5 text-[10px] font-black text-black">{t.unread}</span>
                       )}
                     </button>
                   );
@@ -130,8 +132,8 @@ export default function MessagesPage() {
                     {tab === "fan" ? (
                       <>
                         No chats yet. Find a creator on the{" "}
-                        <Link href="/marketplace" className="text-pink-400 underline">
-                          marketplace
+                        <Link href="/girls" className="text-[#f7dfa6] underline">
+                          girls
                         </Link>
                         .
                       </>

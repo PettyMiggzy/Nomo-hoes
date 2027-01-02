@@ -11,9 +11,59 @@ html {
 
 body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  background: #080808;
+  color: #f5f5f5;
+}
+
+.hoez-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.hoez-wordmark-name {
+  font-family: var(--font-hoez), Arial, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.08em;
+  line-height: 0.95;
+  padding-right: 0.08em;
+}
+
+.hoez-wordmark-online {
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-size: 0.67em;
+  font-weight: 200;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+}
+
+::selection {
+  background: rgba(216, 171, 95, 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #f7dfa6;
+  outline-offset: 3px;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
 }
 
 @keyframes fadein {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+@keyframes kenburns {
+  0% { transform: scale(1) translate(0, 0); }
+  50% { transform: scale(1.08) translate(-1.5%, -1%); }
+  100% { transform: scale(1) translate(0, 0); }
+}
+.kenburns { animation: kenburns 18s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .kenburns { animation: none; } }

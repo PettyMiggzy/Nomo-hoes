@@ -47,11 +47,11 @@ export default function OwnerReportsPage() {
   };
 
   return (
-    <div className="flex flex-1 flex-col px-6 py-10">
+    <div className="flex flex-1 flex-col px-4 py-8 sm:px-6">
       <meta name="robots" content="noindex, nofollow" />
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-black">Content Reports</h1>
+          <h1 className="text-2xl font-black text-amber-50">Content Reports</h1>
           <Link href="/owner" className="text-sm text-neutral-400 hover:text-white">
             ← Owner
           </Link>
@@ -68,7 +68,7 @@ export default function OwnerReportsPage() {
               className={`rounded-2xl border p-4 text-left text-sm ${
                 r.reason === "underage" || r.reason === "non-consensual"
                   ? "border-red-500/50 bg-red-500/10"
-                  : "border-white/10 bg-neutral-900/60"
+                  : "border-amber-300/10 bg-[#11100e]"
               }`}
             >
               <p className="font-bold text-white">
@@ -89,7 +89,7 @@ export default function OwnerReportsPage() {
                 <button
                   disabled={busy === r.id}
                   onClick={() => act(r, "dismiss")}
-                  className="rounded-full border border-white/20 px-4 py-1.5 text-xs text-neutral-300 disabled:opacity-40"
+                  className="rounded-full border border-amber-200/20 px-4 py-1.5 text-xs text-amber-100 disabled:opacity-40"
                 >
                   Dismiss
                 </button>
