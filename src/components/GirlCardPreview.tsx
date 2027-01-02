@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-const VIDEO_PREVIEWS = new Set<string>(["luna"]);
+const VIDEO_PREVIEWS = new Set<string>(["aliyah","brielle","emily","jazz","luna","mia","nia","sofia","yuna"]);
 
 export default function GirlCardPreview({
   girlId,
